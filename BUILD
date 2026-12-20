@@ -11,6 +11,13 @@ package(
 cargo_build_script(
     name = "build_script",
     srcs = ["build.rs"],
+    data = [
+        "src/cp-sat-wrapper.cc",
+        "src/cp-sat-wrapper.h",
+        "src/cp_model.proto",
+        "src/ffi.rs",
+        "src/sat_parameters.proto",
+    ],
     edition = "2021",
     deps = all_crate_deps(
         build = True,

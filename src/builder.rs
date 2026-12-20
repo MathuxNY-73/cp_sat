@@ -905,7 +905,7 @@ impl CpModelBuilder {
     pub fn solve_with_observer<F>(
             &self, observer: F, params: Option<&proto::SatParameters>
     ) -> proto::CpSolverResponse
-    where F: FnMut(proto::CpSolverResponse) -> bool {
+    where F: FnMut(proto::CpSolverResponse) -> bool + Send {
         ffi::solve_with_parameters_and_observer(self.proto(), observer, params)
     }
 }

@@ -1,88 +1,161 @@
+// Disallow handwritten `unsafe` blocks in this module; only the `#[cxx::bridge]`
+// macro expansion below is permitted to emit generated `extern "C"` shims.
+#![deny(unsafe_code)]
+
 use crate::proto;
-use libc::size_t;
 use prost::Message;
-use std::ffi::{c_char, c_uchar, c_void, CStr};
-use std::marker::PhantomData;
+use std::any::Any;
+use std::panic::{self, AssertUnwindSafe};
+use std::sync::Mutex;
 
-extern "C" {
-    fn cp_sat_wrapper_solve(
-        model_buf: *const c_uchar,
-        model_size: size_t,
-        out_size: *mut size_t,
-    ) -> *mut c_uchar;
-    fn cp_sat_wrapper_solve_with_parameters(
-        model_buf: *const c_uchar,
-        model_size: size_t,
-        params_buf: *const c_uchar,
-        params_size: size_t,
-        out_size: *mut size_t,
-    ) -> *mut c_uchar;
-    fn cp_sat_wrapper_cp_model_stats(
-        model_buf: *const c_uchar,
-        model_size: size_t) -> *mut c_char;
-    fn cp_sat_wrapper_cp_solver_response_stats(
-        response_buf: *const c_uchar,
-        response_size: size_t,
-        has_objective: bool,
-    ) -> *mut c_char;
-    fn cp_sat_wrapper_validate_cp_model(
-        model_buf: *const c_uchar, model_size: size_t) -> *mut c_char;
-    fn cp_sat_wrapper_solution_is_feasible(
-        model_buf: *const c_uchar,
-        model_size: size_t,
-        solution_buf: *const i64,
-        solution_size: size_t,
-    ) -> bool;
+// `cxx` generates both the Rust `extern "C"` shims and the `cp_sat/src/ffi.rs.h`
+// C++ header included by `src/cp-sat-wrapper.cc`, guaranteeing at compile time
+// that Rust and C++ function signatures and data layouts cannot drift out of sync.
+//
+// Any C++ function declared here as returning `Result<T>` is automatically wrapped
+// in a C++ `try / catch (const std::exception&)` block by `cxx` and surfaced in
+// Rust as `Result<T, cxx::Exception>`.
+#[allow(unsafe_code)]
+#[cxx::bridge(namespace = "cp_sat_ffi")]
+mod bridge {
+    extern "Rust" {
+        // Opaque handle wrapping the user's solution observer closure so C++ never
+        // manipulates raw `void*` pointers or untyped function trampolines.
+        type ObserverContext<'a>;
+
+        // Exposed to C++ because `rust::Vec<uint8_t>` in C++ intentionally omits
+        // `.resize()`. Resizing on the Rust side allocates directly on Rust's global
+        // allocator (using zeroed allocation for fresh vectors) so C++ can serialize
+        // protobuf bytes straight into `buf.data()` without cross-runtime `malloc`/`free`.
+        fn resize_byte_vec(buf: &mut Vec<u8>, len: usize);
+
+        // Invoked by the C++ `NewFeasibleSolutionObserver` callback with a borrowed
+        // slice of serialized `CpSolverResponse` bytes. Returns `true` to continue
+        // searching or `false` to halt the solver.
+        fn on_solution(&self, response_bytes: &[u8]) -> bool;
+    }
+
+    unsafe extern "C++" {
+        include!("cp_sat/src/cp-sat-wrapper.h");
+
+        fn cp_sat_solve(model_buf: &[u8]) -> Result<Vec<u8>>;
+        fn cp_sat_solve_with_parameters(
+            model_buf: &[u8],
+            params_buf: &[u8],
+        ) -> Result<Vec<u8>>;
+        fn cp_sat_solve_with_parameters_and_observer(
+            model_buf: &[u8],
+            has_params: bool,
+            params_buf: &[u8],
+            observer: &ObserverContext<'_>,
+        ) -> Result<Vec<u8>>;
+        fn cp_sat_model_stats(model_buf: &[u8]) -> Result<String>;
+        fn cp_sat_solver_response_stats(
+            response_buf: &[u8],
+            has_objective: bool,
+        ) -> Result<String>;
+        fn cp_sat_validate_model(model_buf: &[u8]) -> Result<String>;
+        fn cp_sat_solution_is_feasible(
+            model_buf: &[u8],
+            solution_buf: &[i64],
+        ) -> Result<bool>;
+    }
 }
 
-extern "C-unwind" {
-    fn cp_sat_wrapper_solve_with_parameters_and_observer(
-        model_buf: *const c_uchar,
-        model_size: size_t,
-        params_buf: *const c_uchar,
-        params_size: size_t,
-        out_size: *mut size_t,
-        callback: unsafe extern "C-unwind" fn(*mut c_void, *const c_uchar, size_t) -> bool,
-        cb_data: *mut c_void) -> *mut c_uchar;
+/// Helper called from C++ to resize a Rust-owned `Vec<u8>` prior to `SerializeToArray`.
+fn resize_byte_vec(buf: &mut Vec<u8>, len: usize) {
+    buf.resize(len, 0);
 }
 
-fn decode_resp<T: prost::Message + Default>(buffer: *const u8, buf_size: usize) -> Result<T, String> {
-    let out_slice = unsafe { std::slice::from_raw_parts(buffer, buf_size) };
-    let response = T::decode(out_slice)
-        .map_err(|e| format!("Encountered error when decoding proto message: {}", e))?;
-    unsafe { libc::free(buffer as _); }
-    Ok(response)
+/// Decodes a serialized [`proto::CpSolverResponse`] returned by the C++ wrapper.
+fn decode_response(bytes: &[u8]) -> proto::CpSolverResponse {
+    proto::CpSolverResponse::decode(bytes)
+        .expect("Failed to decode CpSolverResponse protobuf returned by OR-Tools")
 }
 
-/// Struct that holds the context of a Rust closure througth the FFI boundary. The closure is stored
-/// as mutable void pointer.
-/// This mutable void pointer is passed, by the foreign code, as an argument of a "free" function and
-/// cast back to the closure object before being called.
-struct CCallback<'closure> {
-    pub function: unsafe extern "C-unwind" fn(*mut c_void, *const c_uchar, size_t) -> bool,
-    pub user_data: *mut c_void,
-    _lifetime: PhantomData<&'closure mut c_void>,
+/// Mutable state protected by [`ObserverContext`]'s mutex.
+struct ObserverState<'a> {
+    /// Borrowed user callback; `+ Send` ensures captured state can safely be
+    /// accessed from OR-Tools background worker threads (`num_search_workers > 1`).
+    callback: &'a mut (dyn FnMut(proto::CpSolverResponse) -> bool + Send + 'a),
+    /// Stores any panic payload caught during [`ObserverContext::on_solution`] so
+    /// unwinding never crosses into C++ stack frames.
+    panic_payload: Option<Box<dyn Any + Send + 'static>>,
 }
 
-impl<'closure> CCallback<'closure> {
-    pub fn new<F>(closure: &'closure mut F) -> Self where F: FnMut(*const c_uchar, size_t) -> bool {
-        let function: unsafe extern "C-unwind" fn(*mut c_void, *const c_uchar, size_t) -> bool = Self::call_closure::<F>;
+/// Thread-safe, panic-catching FFI wrapper around a user solution observer closure.
+struct ObserverContext<'a> {
+    state: Mutex<ObserverState<'a>>,
+}
 
-        debug_assert_eq!(std::mem::size_of::<&'closure mut F>(), std::mem::size_of::<*const c_void>());
-        debug_assert_eq!(std::mem::size_of_val(&function), std::mem::size_of::<*const c_void>());
+// Zero-cost compile-time assertion enforcing key FFI and concurrency invariants:
+// - `Sized + Unpin` are required by `cxx` for opaque `extern "Rust"` types.
+// - `Send + Sync` are NOT enforced automatically by `cxx` when passing `&ObserverContext`,
+//   yet OR-Tools shares `const ObserverContext&` across multiple C++ solver worker threads.
+//   If a future refactor ever makes `ObserverContext` `!Send` or `!Sync` (e.g. swapping
+//   `Mutex` for `RefCell` or dropping `+ Send`), compilation will fail here immediately.
+const _: () = {
+    fn assert_observer_bounds<T: Sized + Unpin + Send + Sync>() {}
+    fn check<'a>(_: Option<&'a ()>) {
+        assert_observer_bounds::<ObserverContext<'a>>();
+    }
+    let _ = check;
+};
 
+impl<'a> ObserverContext<'a> {
+    fn new(callback: &'a mut (dyn FnMut(proto::CpSolverResponse) -> bool + Send + 'a)) -> Self {
         Self {
-            function,
-            user_data: closure as *mut F as *mut c_void,
-            _lifetime: PhantomData,
+            state: Mutex::new(ObserverState {
+                callback,
+                panic_payload: None,
+            }),
         }
     }
 
-    unsafe extern "C-unwind" fn call_closure<F>(
-        user_data: *mut c_void, buf: *const c_uchar, buf_size: size_t)
-            -> bool where F : FnMut(*const c_uchar, size_t) -> bool {
-        let cb: &mut F = user_data.cast::<F>().as_mut().unwrap();
-        (*cb)(buf, buf_size)
+    /// Entry point called from C++ whenever OR-Tools finds a new feasible solution.
+    ///
+    /// `cxx` marks `extern "Rust"` methods `noexcept` on the C++ side, so letting a
+    /// Rust panic escape this function would trigger `std::terminate()` (or UB across
+    /// C++ worker threads). We therefore catch any panic, stash its payload, and
+    /// return `false` to ask OR-Tools to stop and join all worker threads cleanly.
+    fn on_solution(&self, response_bytes: &[u8]) -> bool {
+        let mut guard = match self.state.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        if guard.panic_payload.is_some() {
+            return false;
+        }
+
+        let response = match proto::CpSolverResponse::decode(response_bytes) {
+            Ok(resp) => resp,
+            Err(err) => {
+                log::error!("Encountered error when decoding proto message: {err}");
+                return false;
+            }
+        };
+
+        let callback = &mut *guard.callback;
+        match panic::catch_unwind(AssertUnwindSafe(|| callback(response))) {
+            Ok(should_continue) => should_continue,
+            Err(payload) => {
+                guard.panic_payload = Some(payload);
+                false
+            }
+        }
+    }
+
+    /// Consumes the context once `SolveCpModel` has returned and all C++ worker
+    /// threads have joined, re-raising any stashed observer panic on the calling
+    /// Rust thread.
+    fn resume_if_panicked(self) {
+        let state = match self.state.into_inner() {
+            Ok(state) => state,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        if let Some(payload) = state.panic_payload {
+            panic::resume_unwind(payload);
+        }
     }
 }
 
@@ -90,56 +163,47 @@ impl<'closure> CCallback<'closure> {
 /// returns an instance of
 /// [CpSolverResponse][crate::proto::CpSolverResponse].
 pub fn solve(model: &proto::CpModelProto) -> proto::CpSolverResponse {
-    let mut buf = Vec::default();
-    model.encode(&mut buf).unwrap();
-    let mut out_size = 0;
-    let res = unsafe { cp_sat_wrapper_solve(buf.as_ptr(), buf.len(), &mut out_size) };
-    let out_slice = unsafe { std::slice::from_raw_parts(res, out_size) };
-    let response = proto::CpSolverResponse::decode(out_slice).unwrap();
-    unsafe { libc::free(res as _) };
-    response
+    let model_buf = model.encode_to_vec();
+    let response_buf = bridge::cp_sat_solve(&model_buf).expect("CP-SAT solve failed");
+    decode_response(&response_buf)
 }
 
 /// Solves the given [CpModelProto][crate::proto::CpModelProto] registering the given `observer`
 /// to the solver that will be called for every feasible solution.
+///
 /// The `observer` is a callback that will be called on every feasible solution and should return
-/// a [bool] to tell whether or not the solver should continue searching.
-/// Returns an instance of
-/// [CpSolverResponse][crate::proto::CpSolverResponse].
+/// a [bool] to tell whether or not the solver should continue searching. If `observer` panics,
+/// the search is cleanly stopped across all solver threads before resuming the panic on the
+/// calling Rust thread.
+///
+/// Returns an instance of [CpSolverResponse][crate::proto::CpSolverResponse].
 pub fn solve_with_parameters_and_observer<F>(
     model: &proto::CpModelProto,
     mut observer: F,
-    params: Option<&proto::SatParameters>) -> proto::CpSolverResponse
-where F: FnMut(proto::CpSolverResponse) -> bool {
-    let mut buf = Vec::default();
-    model.encode(&mut buf).unwrap();
-    let params_buf = params.map(|p| {
-        let mut params_buf = Vec::default();
-        p.encode(&mut params_buf).unwrap();
-        params_buf
-    });
+    params: Option<&proto::SatParameters>,
+) -> proto::CpSolverResponse
+where
+    F: FnMut(proto::CpSolverResponse) -> bool + Send,
+{
+    let model_buf = model.encode_to_vec();
+    let params_buf = params.map(Message::encode_to_vec);
+    let observer_ctx = ObserverContext::new(&mut observer);
 
-    let callback = &mut
-        |buf, buf_size| -> bool {
-            match decode_resp(buf, buf_size) {
-                Ok(res) => observer(res),
-                Err(e) => {
-                    log::error!("Error {}", e);
-                    false
-                }
-            }
-        };
-    let c = CCallback::new(callback);
+    // Pass an explicit `has_params` flag so `Some(&SatParameters::default())`
+    // (which encodes to 0 bytes) remains distinguishable from `None`.
+    let result = bridge::cp_sat_solve_with_parameters_and_observer(
+        &model_buf,
+        params_buf.is_some(),
+        params_buf.as_deref().unwrap_or(&[]),
+        &observer_ctx,
+    );
 
-    let mut out_size = 0;
-    let params_size = params_buf.as_ref().map(|p| p.len()).unwrap_or(0);
-    let params_p = params_buf.as_ref().map(|p| p.as_ptr()).unwrap_or(std::ptr::null());
-    let res = unsafe {
-        cp_sat_wrapper_solve_with_parameters_and_observer(
-        buf.as_ptr(), buf.len(),
-        params_p, params_size,
-        &mut out_size, c.function, c.user_data) };
-    decode_resp(res, out_size).unwrap()
+    // Propagate any panic raised inside `observer` before checking the C++ result.
+    observer_ctx.resume_if_panicked();
+
+    let response_buf =
+        result.expect("CP-SAT solve_with_parameters_and_observer failed");
+    decode_response(&response_buf)
 }
 
 /// Solves the given [CpModelProto][crate::proto::CpModelProto] with
@@ -148,36 +212,18 @@ pub fn solve_with_parameters(
     model: &proto::CpModelProto,
     params: &proto::SatParameters,
 ) -> proto::CpSolverResponse {
-    let mut model_buf = Vec::default();
-    model.encode(&mut model_buf).unwrap();
-    let mut params_buf = Vec::default();
-    params.encode(&mut params_buf).unwrap();
-
-    let mut out_size = 0;
-    let res = unsafe {
-        cp_sat_wrapper_solve_with_parameters(
-            model_buf.as_ptr(),
-            model_buf.len(),
-            params_buf.as_ptr(),
-            params_buf.len(),
-            &mut out_size,
-        )
-    };
-    decode_resp(res, out_size).unwrap()
+    let model_buf = model.encode_to_vec();
+    let params_buf = params.encode_to_vec();
+    let response_buf = bridge::cp_sat_solve_with_parameters(&model_buf, &params_buf)
+        .expect("CP-SAT solve_with_parameters failed");
+    decode_response(&response_buf)
 }
 
 /// Returns a string with some statistics on the given
 /// [CpModelProto][crate::proto::CpModelProto].
 pub fn cp_model_stats(model: &proto::CpModelProto) -> String {
-    let mut model_buf = Vec::default();
-    model.encode(&mut model_buf).unwrap();
-    let char_ptr = unsafe { cp_sat_wrapper_cp_model_stats(model_buf.as_ptr(), model_buf.len()) };
-    let res = unsafe { CStr::from_ptr(char_ptr) }
-        .to_str()
-        .unwrap()
-        .to_owned();
-    unsafe { libc::free(char_ptr as _) };
-    res
+    let model_buf = model.encode_to_vec();
+    bridge::cp_sat_model_stats(&model_buf).expect("CP-SAT cp_model_stats failed")
 }
 
 /// Returns a string with some statistics on the solver response.
@@ -186,21 +232,9 @@ pub fn cp_model_stats(model: &proto::CpModelProto) -> String {
 /// objective value instead of zero. It is not really needed but it
 /// makes things a bit clearer to see that there is no objective.
 pub fn cp_solver_response_stats(response: &proto::CpSolverResponse, has_objective: bool) -> String {
-    let mut response_buf = Vec::default();
-    response.encode(&mut response_buf).unwrap();
-    let char_ptr = unsafe {
-        cp_sat_wrapper_cp_solver_response_stats(
-            response_buf.as_ptr(),
-            response_buf.len(),
-            has_objective,
-        )
-    };
-    let res = unsafe { CStr::from_ptr(char_ptr) }
-        .to_str()
-        .unwrap()
-        .to_owned();
-    unsafe { libc::free(char_ptr as _) };
-    res
+    let response_buf = response.encode_to_vec();
+    bridge::cp_sat_solver_response_stats(&response_buf, has_objective)
+        .expect("CP-SAT cp_solver_response_stats failed")
 }
 
 /// Verifies that the given model satisfies all the properties
@@ -208,15 +242,8 @@ pub fn cp_solver_response_stats(response: &proto::CpSolverResponse, has_objectiv
 /// the case, otherwise fails at the first error and returns a
 /// human-readable description of the issue.
 pub fn validate_cp_model(model: &proto::CpModelProto) -> String {
-    let mut model_buf = Vec::default();
-    model.encode(&mut model_buf).unwrap();
-    let char_ptr = unsafe { cp_sat_wrapper_validate_cp_model(model_buf.as_ptr(), model_buf.len()) };
-    let res = unsafe { CStr::from_ptr(char_ptr) }
-        .to_str()
-        .unwrap()
-        .to_owned();
-    unsafe { libc::free(char_ptr as _) };
-    res
+    let model_buf = model.encode_to_vec();
+    bridge::cp_sat_validate_model(&model_buf).expect("CP-SAT validate_cp_model failed")
 }
 
 /// Verifies that the given variable assignment is a feasible solution
@@ -239,14 +266,7 @@ pub fn validate_cp_model(model: &proto::CpModelProto) -> String {
 /// assert!(!solution_is_feasible(model.proto(), &[0, 0]));
 /// ```
 pub fn solution_is_feasible(model: &proto::CpModelProto, solution: &[i64]) -> bool {
-    let mut model_buf = Vec::default();
-    model.encode(&mut model_buf).unwrap();
-    unsafe {
-        cp_sat_wrapper_solution_is_feasible(
-            model_buf.as_ptr(),
-            model_buf.len(),
-            solution.as_ptr(),
-            solution.len(),
-        )
-    }
+    let model_buf = model.encode_to_vec();
+    bridge::cp_sat_solution_is_feasible(&model_buf, solution)
+        .expect("CP-SAT solution_is_feasible failed")
 }
