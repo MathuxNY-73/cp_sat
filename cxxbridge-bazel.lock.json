@@ -1,5 +1,5 @@
 {
-  "checksum": "265d59e7db7b2057c7a38b7445e9965074c3543189187278ecb4d4ec9bd2eabe",
+  "checksum": "30dc554023e607cf8de055e6cf34c0e2e571980afd2d5d259e02d4802bdd5820",
   "crates": {
     "anstyle 1.0.15": {
       "common_attrs": {
@@ -111,7 +111,7 @@
           {"id": "indexmap 2.15.0", "target": "indexmap"},
           {"id": "proc-macro2 1.0.113", "target": "proc_macro2"},
           {"id": "quote 1.0.47", "target": "quote"},
-          {"id": "syn 3.0.12", "target": "syn"}
+          {"id": "syn 3.0.15", "target": "syn"}
         ],
         "edition": "2024"
       },
@@ -255,7 +255,7 @@
         }
       ]
     },
-    "syn 3.0.12": {
+    "syn 3.0.15": {
       "common_attrs": {
         "crate_features": ["clone-impls", "full", "parsing", "printing"],
         "deps": [
@@ -268,8 +268,8 @@
       "license": "MIT OR Apache-2.0",
       "repository": {
         "Http": {
-          "sha256": "b72eeaa69e2cd64084ba427a92c2838858189ee7942021345e2e5cedf20f3ae5",
-          "url": "https://static.crates.io/crates/syn/3.0.12/download"
+          "sha256": "6748d478e5cb88a3b8c8c10c8fc0923473780cb4dd5daab8a4218d868aa75347",
+          "url": "https://static.crates.io/crates/syn/3.0.15/download"
         }
       },
       "targets": [
@@ -412,10 +412,10 @@
   "inputs": {
     "cargo_bazel_version": "0.18.0",
     "cargo_config": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-    "cargo_lock": "sha256:95530f89ac0fd993acd416f13fbd386d09e2f7458a3ea2f4d492668f4334e6c3",
+    "cargo_lock": "sha256:8cfe05b9a42695f9b52f9b0ce11574436492953b4fdf8c8417a911523214f79d",
     "direct_packages": "sha256:9120538c5b08d2222cff2ba6fb40d792dd931b2714840a9a7d93080aaaede253",
     "manifests": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-    "resolution": "sha256:f21b76904e205c4a381fc823a4f1456fe039049a52c064ceb4a4e70aae96684e",
+    "resolution": "sha256:d892db8cab30552924662d23c1a3b2b45be3754dc49d9bf1efe63859bfe09c97",
     "resolver_version": "2",
     "rustc_cfgs": "sha256:956e1dcbff0ede81a69d0ef23db2edbfb34a6cba8cdc0413ba232f34bc1a64f3",
     "rustc_release": "1.100.1",

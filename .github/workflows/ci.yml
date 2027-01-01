@@ -50,24 +50,17 @@ jobs:
           set -euo pipefail
           cargo fmt --all -- --check
 
-      - name: Install protobuf-compiler
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends protobuf-compiler
-
       - name: Check docs.rs build
         shell: bash
         run: |
           set -euo pipefail
-          DOCS_RS=1 cargo check --locked --no-default-features
+          DOCS_RS=1 PROTOC=/nonexistent/protoc cargo check --locked --no-default-features
 
       - name: Build docs.rs documentation
         shell: bash
         run: |
           set -euo pipefail
-          DOCS_RS=1 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --no-default-features
+          DOCS_RS=1 PROTOC=/nonexistent/protoc RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --no-default-features
 
       - name: Check default build-dependency isolation
         shell: bash
@@ -141,7 +134,7 @@ jobs:
         id: ortools-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/cp_sat/ortools/v9.15-linux-x86_64
+          path: ~/.cache/ortools-cp-sat/ortools/v9.15-linux-x86_64
           key: ortools-sdk-linux-x86_64-v9.15.6755-${{ env.ORTOOLS_SHA256_SHORT }}
 
       - name: Download and verify Linux OR-Tools SDK
@@ -149,7 +142,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ORTOOLS_DIR="$HOME/.cache/cp_sat/ortools/v9.15-linux-x86_64"
+          ORTOOLS_DIR="$HOME/.cache/ortools-cp-sat/ortools/v9.15-linux-x86_64"
           ARCHIVE="$RUNNER_TEMP/$ORTOOLS_ARCHIVE"
           mkdir -p "$ORTOOLS_DIR"
           curl --fail --show-error --location --retry 3 --retry-delay 2 \
@@ -163,7 +156,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "ORTOOLS_PREFIX=$HOME/.cache/cp_sat/ortools/v9.15-linux-x86_64" >> "$GITHUB_ENV"
+          echo "ORTOOLS_PREFIX=$HOME/.cache/ortools-cp-sat/ortools/v9.15-linux-x86_64" >> "$GITHUB_ENV"
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -190,6 +183,21 @@ jobs:
           set -euo pipefail
           cargo test --locked --all-targets
 
+      - name: Verify docs.rs protobuf snapshot parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          GENERATED=(target/debug/build/ortools-cp-sat/*/out/operations_research.sat.rs)
+          if (( ${#GENERATED[@]} == 0 )); then
+            echo "::error::No generated operations_research.sat.rs found in target/debug/build"
+            exit 1
+          fi
+          for file in "${GENERATED[@]}"; do
+            diff -u src/docs_rs/operations_research.sat.rs.inc "$file"
+          done
+          echo "Verified ${#GENERATED[@]} generated protobuf file(s) match snapshot"
+
       - name: Test (doctests)
         shell: bash
         run: |
@@ -202,13 +210,19 @@ jobs:
           set -euo pipefail
           cargo test --locked --release --all-targets
 
+      - name: Build examples
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked --examples
+
       - name: Lightweight ELF diagnostic
         shell: bash
         run: |
           set -euo pipefail
           ldd "$ORTOOLS_PREFIX/bin/protoc" || true
           readelf -d "$ORTOOLS_PREFIX/bin/protoc" "$ORTOOLS_PREFIX/lib/libortools.so" "$ORTOOLS_PREFIX/lib/libutf8_validity.so" 2>/dev/null | grep -E 'File:|NEEDED|RPATH|RUNPATH' || true
-          ldd target/debug/cp_sat || true
+          ldd target/debug/examples/interval_sample || true
 
       - name: Package crate
         shell: bash
@@ -245,7 +259,7 @@ jobs:
         id: ortools-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/cp_sat/ortools/v9.15-linux-x86_64
+          path: ~/.cache/ortools-cp-sat/ortools/v9.15-linux-x86_64
           key: ortools-sdk-linux-x86_64-v9.15.6755-${{ env.ORTOOLS_SHA256_SHORT }}
 
       - name: Download and verify Linux OR-Tools SDK
@@ -253,7 +267,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ORTOOLS_DIR="$HOME/.cache/cp_sat/ortools/v9.15-linux-x86_64"
+          ORTOOLS_DIR="$HOME/.cache/ortools-cp-sat/ortools/v9.15-linux-x86_64"
           ARCHIVE="$RUNNER_TEMP/$ORTOOLS_ARCHIVE"
           mkdir -p "$ORTOOLS_DIR"
           curl --fail --show-error --location --retry 3 --retry-delay 2 \
@@ -267,7 +281,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "ORTOOLS_PREFIX=$HOME/.cache/cp_sat/ortools/v9.15-linux-x86_64" >> "$GITHUB_ENV"
+          echo "ORTOOLS_PREFIX=$HOME/.cache/ortools-cp-sat/ortools/v9.15-linux-x86_64" >> "$GITHUB_ENV"
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -317,7 +331,7 @@ jobs:
       - name: Cache macOS OR-Tools SDK
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/Library/Caches/cp_sat/ortools/v9.15-macos-aarch64-de0400a45939
+          path: ~/Library/Caches/ortools-cp-sat/ortools/v9.15-macos-aarch64-de0400a45939
           key: ortools-sdk-macos-arm64-v9.15-de0400a45939
 
       - name: Cache Rust build
@@ -355,7 +369,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ENTRY="$HOME/Library/Caches/cp_sat/ortools/v9.15-macos-aarch64-de0400a45939"
+          ENTRY="$HOME/Library/Caches/ortools-cp-sat/ortools/v9.15-macos-aarch64-de0400a45939"
           SUBDIR="$(tr -d '\r\n' < "$ENTRY/.complete")"
           ORTOOLS_PREFIX="$ENTRY/$SUBDIR" cargo test --locked --all-targets
 

@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::fmt::Write as _;
 
 use crate::ffi;
 use crate::proto;
@@ -11,8 +12,8 @@ use smallvec::SmallVec;
 /// # Example
 ///
 /// ```
-/// # use cp_sat::builder::CpModelBuilder;
-/// # use cp_sat::proto::CpSolverStatus;
+/// # use ortools_cp_sat::builder::CpModelBuilder;
+/// # use ortools_cp_sat::proto::CpSolverStatus;
 /// let mut model = CpModelBuilder::default();
 /// let x = model.new_bool_var();
 /// let y = model.new_bool_var();
@@ -22,7 +23,7 @@ use smallvec::SmallVec;
 /// assert!(x.solution_value(&response));
 /// assert!(y.solution_value(&response));
 /// ```
-#[derive(Default, Debug)]
+#[derive(Clone, Default, Debug)]
 pub struct CpModelBuilder {
     proto: proto::CpModelProto,
     constant_to_index: HashMap<i64, usize>,
@@ -52,7 +53,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// model.proto_mut().name = "custom_model".into();
     /// assert_eq!(model.proto().name, "custom_model");
@@ -65,7 +66,7 @@ impl CpModelBuilder {
     }
 
     /// Creates a new boolean variable, and returns the [BoolVar]
-    /// indentifier.
+    /// identifier.
     ///
     /// A boolean variable can be converted to an [IntVar] with the
     /// `std::convert::From` trait. In this case it acts as a variable
@@ -77,8 +78,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, IntVar};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, IntVar};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.add_and([!x]);
@@ -92,13 +93,12 @@ impl CpModelBuilder {
     }
 
     /// Creates a new boolean variable with a name, and returns the
-    /// [BoolVar] indentifier.
+    /// [BoolVar] identifier.
     ///
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var_with_name("x");
     /// assert_eq!("x", model.var_name(x));
@@ -113,7 +113,7 @@ impl CpModelBuilder {
         BoolVar(index)
     }
     /// Creates a new integer variable, and returns the [IntVar]
-    /// indentifier.
+    /// identifier.
     ///
     /// The domain of the variable is given. Bounds are included, so
     /// `[(0, 2), (4, 8)]` means [0, 2]∪[4, 8].
@@ -121,27 +121,26 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, IntVar};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 2), (4, 8)]);
     /// let response = model.solve();
     /// assert_eq!(response.status(), CpSolverStatus::Optimal);
     /// let x_val = x.solution_value(&response);
-    /// assert!(0 <= x_val && x_val <= 2 || 4 <= x_val && 8 <= x_val);
+    /// assert!((0..=2).contains(&x_val) || (4..=8).contains(&x_val));
     /// ```
     pub fn new_int_var(&mut self, domain: impl IntoIterator<Item = (i64, i64)>) -> IntVar {
         self.new_int_var_with_name(domain, "")
     }
 
     /// Creates a new integer variable with a name, and returns the
-    /// [IntVar] indentifier.
+    /// [IntVar] identifier.
     ///
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var_with_name([(0, 10)], "x");
     /// assert_eq!("x", model.var_name(x));
@@ -160,8 +159,23 @@ impl CpModelBuilder {
         IntVar(index)
     }
 
-    // TODO(MathuxNY-73): Provide an example.
     /// Creates a new interval variable and returns the [IntervalVar] identifier.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
+    /// let mut model = CpModelBuilder::default();
+    /// let start = model.new_int_var([(0, 10)]);
+    /// let end = model.new_int_var([(0, 10)]);
+    /// let _interval = model.new_interval_var(start, 4, end);
+    /// model.minimize(start);
+    /// let response = model.solve();
+    /// assert_eq!(response.status(), CpSolverStatus::Optimal);
+    /// assert_eq!(start.solution_value(&response), 0);
+    /// assert_eq!(end.solution_value(&response), 4);
+    /// ```
     pub fn new_interval_var(
         &mut self,
         start: impl Into<LinearExpr>,
@@ -169,21 +183,36 @@ impl CpModelBuilder {
         end: impl Into<LinearExpr>,
     ) -> IntervalVar {
         let presence = self.true_var();
-        self.new_optional_interval(start, size, end, presence)
+        self.new_optional_interval_var(start, size, end, presence)
     }
 
-    // TODO(MathuxNY-73): Provide an example.
     /// Creates a new interval variable with a fixed size and returns the [IntervalVar] identifier.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
+    /// let mut model = CpModelBuilder::default();
+    /// let start_a = model.new_int_var([(0, 10)]);
+    /// let start_b = model.new_int_var([(0, 10)]);
+    /// let a = model.new_fixed_size_interval_var(start_a, 5);
+    /// let b = model.new_fixed_size_interval_var(start_b, 3);
+    /// model.add_no_overlap([a, b]);
+    /// model.minimize([(1, start_a), (1, start_b)]);
+    /// let response = model.solve();
+    /// assert_eq!(response.status(), CpSolverStatus::Optimal);
+    /// assert_eq!(start_a.solution_value(&response) + start_b.solution_value(&response), 3);
+    /// ```
     pub fn new_fixed_size_interval_var(
         &mut self,
         start: impl Into<LinearExpr>,
         size: i64,
     ) -> IntervalVar {
         let presence = self.true_var();
-        self.new_optional_fixed_size_interval(start, size, presence)
+        self.new_optional_fixed_size_interval_var(start, size, presence)
     }
 
-    // TODO(MathuxNY-73): Provide an example.
     /// Creates a new optional interval variable and returns the [IntervalVar] identifier.
     ///
     /// When `presence` evaluates to `true`, `start + size == end` is enforced and
@@ -191,7 +220,24 @@ impl CpModelBuilder {
     /// [`Self::only_enforce_if`] if `size`'s domain allows negative values).
     /// When `presence` evaluates to `false`, the interval is ignored by
     /// scheduling constraints such as [`Self::add_no_overlap`].
-    pub fn new_optional_interval(
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
+    /// let mut model = CpModelBuilder::default();
+    /// let fixed = model.new_interval_var(0, 5, 5);
+    /// let start = model.new_int_var([(0, 0)]);
+    /// let end = model.new_int_var([(5, 5)]);
+    /// let present = model.new_bool_var();
+    /// let optional = model.new_optional_interval_var(start, 5, end, present);
+    /// model.add_no_overlap([fixed, optional]);
+    /// let response = model.solve();
+    /// assert_eq!(response.status(), CpSolverStatus::Optimal);
+    /// assert!(!present.solution_value(&response));
+    /// ```
+    pub fn new_optional_interval_var(
         &mut self,
         start: impl Into<LinearExpr>,
         size: impl Into<LinearExpr>,
@@ -213,9 +259,23 @@ impl CpModelBuilder {
         IntervalVar::from(interval_cst)
     }
 
-    // TODO(MathuxNY-73): Provide an example.
     /// Creates a new optional fixed-size interval variable and returns the [IntervalVar] identifier.
-    pub fn new_optional_fixed_size_interval(
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
+    /// let mut model = CpModelBuilder::default();
+    /// let fixed = model.new_fixed_size_interval_var(0, 5);
+    /// let present = model.new_bool_var();
+    /// let optional = model.new_optional_fixed_size_interval_var(0, 5, present);
+    /// model.add_no_overlap([fixed, optional]);
+    /// let response = model.solve();
+    /// assert_eq!(response.status(), CpSolverStatus::Optimal);
+    /// assert!(!present.solution_value(&response));
+    /// ```
+    pub fn new_optional_fixed_size_interval_var(
         &mut self,
         start: impl Into<LinearExpr>,
         size: i64,
@@ -231,7 +291,7 @@ impl CpModelBuilder {
         IntervalVar::from(interval_cst)
     }
 
-    /// Returns the name of a variable, empty string if not setted.
+    /// Returns the name of a variable, empty string if not set.
     ///
     /// # Panics
     ///
@@ -241,7 +301,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var_with_name("x");
     /// assert_eq!("x", model.var_name(x));
@@ -265,20 +325,20 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.set_var_name(x, "x");
     /// assert_eq!("x", model.var_name(x));
     /// ```
     #[track_caller]
-    pub fn set_var_name(&mut self, var: impl Into<IntVar>, name: &str) {
+    pub fn set_var_name(&mut self, var: impl Into<IntVar>, name: impl Into<String>) {
         let idx = usize::try_from(var.into().0)
             .expect("cannot access variable name of a negated literal");
         self.proto.variables[idx].name = name.into();
     }
 
-    /// Returns the name of a constraint, empty string if not setted.
+    /// Returns the name of a constraint, empty string if not set.
     ///
     /// # Panics
     ///
@@ -288,7 +348,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// let constraint = model.add_or([x]);
@@ -297,8 +357,8 @@ impl CpModelBuilder {
     /// assert_eq!("or", model.constraint_name(constraint));
     /// ```
     #[track_caller]
-    pub fn constraint_name(&self, constraint: Constraint) -> &str {
-        &self.proto.constraints[constraint.0].name
+    pub fn constraint_name(&self, constraint: impl Into<Constraint>) -> &str {
+        &self.proto.constraints[constraint.into().0].name
     }
 
     /// Sets the name of a constraint.
@@ -311,7 +371,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// let constraint = model.add_or([x]);
@@ -319,8 +379,12 @@ impl CpModelBuilder {
     /// assert_eq!("or", model.constraint_name(constraint));
     /// ```
     #[track_caller]
-    pub fn set_constraint_name(&mut self, constraint: impl Into<usize>, name: &str) {
-        self.proto.constraints[constraint.into()].name = name.into();
+    pub fn set_constraint_name(
+        &mut self,
+        constraint: impl Into<Constraint>,
+        name: impl Into<String>,
+    ) {
+        self.proto.constraints[constraint.into().0].name = name.into();
     }
 
     /// Adds a boolean OR constraint on a list of [BoolVar].
@@ -328,8 +392,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// let y = model.new_bool_var();
@@ -349,8 +413,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// let y = model.new_bool_var();
@@ -371,8 +435,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let vars: Vec<_> = (0..10).map(|_| model.new_bool_var()).collect();
     /// model.add_at_most_one(vars.iter().copied());
@@ -396,8 +460,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let vars: Vec<_> = (0..10).map(|_| model.new_bool_var()).collect();
     /// model.add_exactly_one(vars.iter().copied());
@@ -421,8 +485,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let vars: Vec<_> = (0..10).map(|_| model.new_bool_var()).collect();
     /// model.add_xor(vars.iter().copied());
@@ -442,13 +506,13 @@ impl CpModelBuilder {
         }))
     }
 
-    /// Adds a "all different" constraint on a list of [BoolVar].
+    /// Adds an "all different" constraint on a list of [IntVar].
     ///
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 2)]);
     /// let y = model.new_int_var([(0, 2)]);
@@ -478,11 +542,11 @@ impl CpModelBuilder {
 
     /// Adds a linear constraint.
     ///
-    /// # Exemple
+    /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 100)]);
     /// let y = model.new_int_var([(0, 100)]);
@@ -523,11 +587,11 @@ impl CpModelBuilder {
 
     /// Adds an equality constraint between 2 linear expressions.
     ///
-    /// # Exemple
+    /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 50)]);
     /// let y = model.new_int_var([(53, 100)]);
@@ -548,11 +612,11 @@ impl CpModelBuilder {
 
     /// Adds a greater or equal constraint between 2 linear expressions.
     ///
-    /// # Exemple
+    /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 50)]);
     /// let y = model.new_int_var([(50, 100)]);
@@ -573,11 +637,11 @@ impl CpModelBuilder {
 
     /// Adds a lesser or equal constraint between 2 linear expressions.
     ///
-    /// # Exemple
+    /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(50, 100)]);
     /// let y = model.new_int_var([(0, 50)]);
@@ -596,13 +660,13 @@ impl CpModelBuilder {
         self.add_linear_constraint(lhs.into() - rhs.into(), [(i64::MIN, 0)])
     }
 
-    /// Adds a stricly greater constraint between 2 linear expressions.
+    /// Adds a strictly greater constraint between 2 linear expressions.
     ///
-    /// # Exemple
+    /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 51)]);
     /// let y = model.new_int_var([(50, 100)]);
@@ -623,11 +687,11 @@ impl CpModelBuilder {
 
     /// Adds a strictly lesser constraint between 2 linear expressions.
     ///
-    /// # Exemple
+    /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(50, 100)]);
     /// let y = model.new_int_var([(0, 51)]);
@@ -648,11 +712,11 @@ impl CpModelBuilder {
 
     /// Adds a not equal constraint between 2 linear expressions.
     ///
-    /// # Exemple
+    /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.add_ne(x, 1);
@@ -669,14 +733,14 @@ impl CpModelBuilder {
         self.add_linear_constraint(lhs.into() - rhs.into(), [(i64::MIN, -1), (1, i64::MAX)])
     }
 
-    /// Adds a constraint that force the `target` to be equal to the
+    /// Adds a constraint that forces the `target` to be equal to the
     /// minimum of the given `exprs`.
     ///
-    /// # Exemple
+    /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 10)]);
     /// let y = model.new_int_var([(5, 15)]);
@@ -699,14 +763,14 @@ impl CpModelBuilder {
         }))
     }
 
-    /// Adds a constraint that force the `target` to be equal to the
+    /// Adds a constraint that forces the `target` to be equal to the
     /// maximum of the given `exprs`.
     ///
-    /// # Exemple
+    /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 10)]);
     /// let y = model.new_int_var([(5, 15)]);
@@ -729,8 +793,27 @@ impl CpModelBuilder {
         }))
     }
 
-    /// Adds a constraint that force the interval vars to not overlap.
+    /// Adds a constraint that forces the interval vars to not overlap.
     /// Returns the [Constraint] identifier.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
+    /// let mut model = CpModelBuilder::default();
+    /// let s1 = model.new_int_var([(0, 10)]);
+    /// let s2 = model.new_int_var([(0, 10)]);
+    /// let iv1 = model.new_fixed_size_interval_var(s1, 5);
+    /// let iv2 = model.new_fixed_size_interval_var(s2, 4);
+    /// model.add_no_overlap([iv1, iv2]);
+    /// model.add_le(s1, s2);
+    /// model.minimize(s2);
+    /// let response = model.solve();
+    /// assert_eq!(response.status(), CpSolverStatus::Optimal);
+    /// assert_eq!(s1.solution_value(&response), 0);
+    /// assert_eq!(s2.solution_value(&response), 5);
+    /// ```
     pub fn add_no_overlap(&mut self, vars: impl IntoIterator<Item = IntervalVar>) -> Constraint {
         self.add_cst(CstEnum::NoOverlap(proto::NoOverlapConstraintProto {
             intervals: vars.into_iter().map(|iv| iv.0).collect(),
@@ -769,8 +852,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 20)]);
     /// let a = model.new_bool_var();
@@ -812,6 +895,18 @@ impl CpModelBuilder {
     }
 
     /// Access the True Constant.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
+    /// let mut model = CpModelBuilder::default();
+    /// let t = model.true_var();
+    /// let response = model.solve();
+    /// assert_eq!(response.status(), CpSolverStatus::Optimal);
+    /// assert!(t.solution_value(&response));
+    /// ```
     pub fn true_var(&mut self) -> BoolVar {
         let idx = i32::try_from(self.index_from_constant(1))
             .expect("CP-SAT variable index exceeds i32::MAX");
@@ -823,8 +918,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 100)]);
     /// let y = model.new_bool_var();
@@ -853,20 +948,20 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 100)]);
     /// let y = model.new_bool_var();
     /// model.add_hint(x, 42);
     /// model.add_hint(y, 1);
-    /// model.del_hints();
+    /// model.clear_hints();
     /// model.add_hint(x, 75);
     /// model.add_hint(y, 0);
     /// let response = model.solve();
     /// assert_eq!(response.status(), CpSolverStatus::Optimal);
     /// ```
-    pub fn del_hints(&mut self) {
+    pub fn clear_hints(&mut self) {
         self.proto.solution_hint = None;
     }
 
@@ -887,8 +982,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
+    /// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.add_assumption(x);
@@ -914,8 +1009,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
+    /// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 10)]);
     /// let y = model.new_int_var([(0, 10)]);
@@ -947,8 +1042,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.add_assumptions([x, !x]);
@@ -966,8 +1061,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 100)]);
     /// model.minimize(x);
@@ -993,8 +1088,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 100)]);
     /// model.maximize(x);
@@ -1026,7 +1121,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let model = CpModelBuilder::default();
     /// let stats = model.stats();
     /// assert!(!stats.is_empty());
@@ -1046,8 +1141,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, -1)]);
     /// model.maximize(x);
@@ -1062,8 +1156,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let model = CpModelBuilder::default();
     /// let response = model.solve();
     /// assert_eq!(response.status(), CpSolverStatus::Optimal);
@@ -1079,8 +1173,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
     /// let model = CpModelBuilder::default();
     /// let mut params = SatParameters::default();
     /// params.max_deterministic_time = Some(1.);
@@ -1098,8 +1192,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
     /// let model = CpModelBuilder::default();
     /// let mut params = SatParameters {
     ///     max_deterministic_time: Some(1.),
@@ -1131,41 +1225,81 @@ impl CpModelBuilder {
     }
 }
 
-/// Format statistics
+/// Formats summary statistics from a [`proto::CpSolverResponse`].
+///
+/// When `has_objective` is `true` and the solver status is
+/// [`proto::CpSolverStatus::Optimal`] or [`proto::CpSolverStatus::Feasible`],
+/// the numeric `objective` and `best_bound` values are included; otherwise both
+/// fields are displayed as `NA`.
+///
+/// # Example
+///
+/// ```
+/// # use ortools_cp_sat::builder::{print_solver_stats, CpModelBuilder};
+/// # use ortools_cp_sat::proto::CpSolverStatus;
+/// let mut model = CpModelBuilder::default();
+/// let x = model.new_int_var([(0, 10)]);
+/// model.maximize(x);
+/// let response = model.solve();
+/// assert_eq!(response.status(), CpSolverStatus::Optimal);
+/// let summary = print_solver_stats(&response, true);
+/// assert!(summary.contains("status: OPTIMAL"));
+/// assert!(!summary.contains("objective: NA"));
+/// ```
+#[must_use]
 pub fn print_solver_stats(response: &proto::CpSolverResponse, has_objective: bool) -> String {
-    let mut result = String::default();
+    let mut result = String::from("CpSolverResponse summary:");
+    let _ = write!(&mut result, "\nstatus: {}", response.status().as_str_name());
 
-    result.push_str("CpSolverResponse summary:");
-    result.push_str(format!("\nstatus: {}", response.status().as_str_name()).as_str());
-
-    if has_objective && response.status() == proto::CpSolverStatus::Infeasible {
-        result.push_str(format!("\nobjective: {:.16e}", response.objective_value).as_str());
-        result.push_str(format!("\nbest_bound: {:.16e}", response.best_objective_bound).as_str());
+    if has_objective
+        && matches!(
+            response.status(),
+            proto::CpSolverStatus::Optimal | proto::CpSolverStatus::Feasible
+        )
+    {
+        let _ = write!(
+            &mut result,
+            "\nobjective: {:.16e}",
+            response.objective_value
+        );
+        let _ = write!(
+            &mut result,
+            "\nbest_bound: {:.16e}",
+            response.best_objective_bound
+        );
     } else {
         result.push_str("\nobjective: NA");
         result.push_str("\nbest_bound: NA");
     }
 
-    result.push_str(format!("\nintegers: {}", response.num_integers).as_str());
-    result.push_str(format!("\nbooleans: {}", response.num_booleans).as_str());
-    result.push_str(format!("\nconflicts: {}", response.num_conflicts).as_str());
-    result.push_str(format!("\nbranches: {}", response.num_branches).as_str());
-
-    result.push_str(format!("\npropagations: {}", response.num_binary_propagations).as_str());
-    result.push_str(
-        format!(
-            "\ninteger_propagations: {}",
-            response.num_integer_propagations
-        )
-        .as_str(),
+    let _ = write!(&mut result, "\nintegers: {}", response.num_integers);
+    let _ = write!(&mut result, "\nbooleans: {}", response.num_booleans);
+    let _ = write!(&mut result, "\nconflicts: {}", response.num_conflicts);
+    let _ = write!(&mut result, "\nbranches: {}", response.num_branches);
+    let _ = write!(
+        &mut result,
+        "\npropagations: {}",
+        response.num_binary_propagations
     );
-
-    result.push_str(format!("\nrestarts: {}", response.num_restarts).as_str());
-    result.push_str(format!("\nlp_iterations: {}", response.num_lp_iterations).as_str());
-    result.push_str(format!("\nwalltime: {}", response.wall_time).as_str());
-    result.push_str(format!("\nusertime: {}", response.user_time).as_str());
-    result.push_str(format!("\ndeterministic_time: {}", response.deterministic_time).as_str());
-    result.push_str(format!("\ngap_integral: {}", response.gap_integral).as_str());
+    let _ = write!(
+        &mut result,
+        "\ninteger_propagations: {}",
+        response.num_integer_propagations
+    );
+    let _ = write!(&mut result, "\nrestarts: {}", response.num_restarts);
+    let _ = write!(
+        &mut result,
+        "\nlp_iterations: {}",
+        response.num_lp_iterations
+    );
+    let _ = write!(&mut result, "\nwalltime: {}", response.wall_time);
+    let _ = write!(&mut result, "\nusertime: {}", response.user_time);
+    let _ = write!(
+        &mut result,
+        "\ndeterministic_time: {}",
+        response.deterministic_time
+    );
+    let _ = write!(&mut result, "\ngap_integral: {}", response.gap_integral);
     result.push('\n');
     result
 }
@@ -1182,8 +1316,8 @@ pub fn print_solver_stats(response: &proto::CpSolverResponse, has_objective: boo
 /// # Example
 ///
 /// ```
-/// # use cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
-/// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+/// # use ortools_cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
+/// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
 /// let mut model = CpModelBuilder::default();
 /// let a = model.new_bool_var();
 /// model.add_and([!a]);
@@ -1220,7 +1354,7 @@ impl IntervalVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let start = model.new_int_var([(0, 10)]);
     /// let interval = model.new_fixed_size_interval_var(start, 5);
@@ -1254,6 +1388,13 @@ impl From<Constraint> for IntervalVar {
     }
 }
 
+impl From<IntervalVar> for Constraint {
+    #[inline]
+    fn from(value: IntervalVar) -> Self {
+        Constraint(usize::from(value))
+    }
+}
+
 /// Boolean variable identifier.
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct BoolVar(i32);
@@ -1265,7 +1406,7 @@ impl BoolVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let b = model.new_bool_var();
     /// assert!(b.index() >= 0);
@@ -1282,7 +1423,7 @@ impl BoolVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let b = model.new_bool_var();
     /// assert!(!b.is_negated());
@@ -1307,8 +1448,8 @@ impl BoolVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.add_or([x]);
@@ -1367,7 +1508,7 @@ impl IntVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 10)]);
     /// assert!(x.index() >= 0);
@@ -1391,8 +1532,8 @@ impl IntVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 42)]);
     /// model.maximize(x);
@@ -1425,7 +1566,7 @@ impl Constraint {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 10)]);
     /// let c = model.add_ge(x, 5);
@@ -1451,14 +1592,15 @@ impl From<Constraint> for usize {
 /// It describes an expression in the form `ax+by+c`. Several [From]
 /// and [std::ops] traits are implemented for easy modeling.
 ///
-/// # Exemple
+/// # Example
 ///
-/// Most of the builder methods that takes something linear take in
+/// Most of the builder methods that take something linear take in
 /// practice a `impl Into<LinearExpr>`.  In the example, we will use
 /// [CpModelBuilder::maximize].
 ///
 /// ```
-/// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
+/// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+/// # use ortools_cp_sat::proto::CpSolverStatus;
 /// let mut model = CpModelBuilder::default();
 /// let x1 = model.new_int_var([(0, 100)]);
 /// let x2 = model.new_int_var([(0, 100)]);
@@ -1489,6 +1631,9 @@ impl From<Constraint> for usize {
 /// // meaning summing the elements
 /// model.maximize(vars.iter().copied().collect::<LinearExpr>()); // means sum(vars)
 /// expr.extend(vars.iter().map(|&v| (2, v))); // means expr += sum_vars(2 * v)
+/// let response = model.solve();
+/// assert_eq!(response.status(), CpSolverStatus::Optimal);
+/// assert_eq!(response.objective_value, 10.0);
 /// ```
 #[derive(Clone, Default, Debug)]
 pub struct LinearExpr {

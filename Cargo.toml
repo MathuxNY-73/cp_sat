@@ -1,16 +1,27 @@
 [package]
-name = "cp_sat"
-version = "0.3.3"
+name = "ortools-cp-sat"
+version = "0.1.0"
 edition = "2021"
 rust-version = "1.101.0"
 description = "Rust bindings to the Google CP-SAT constraint programming solver."
-documentation = "https://docs.rs/cp_sat"
-repository = "https://github.com/KardinalAI/cp_sat"
+documentation = "https://docs.rs/ortools-cp-sat"
+repository = "https://github.com/MathuxNY-73/cp_sat"
 license = "Apache-2.0"
-keywords = ["constraint", "programming", "CP"]
+keywords = ["cp-sat", "ortools", "constraint", "optimization", "solver"]
 categories = ["api-bindings", "mathematics", "science"]
 readme = "README.md"
 build = "build_script/main.rs"
+links = "ortools"
+include = [
+    "/Cargo.toml",
+    "/LICENSE",
+    "/NOTICE",
+    "/README.md",
+    "/build_script/**/*",
+    "/src/**/*",
+    "/tests/**/*",
+    "/examples/**/*",
+]
 
 [workspace]
 resolver = "2"
@@ -31,18 +42,17 @@ features = []
 targets = ["x86_64-unknown-linux-gnu"]
 
 [dependencies]
-bytes = "1.10.0"
-env_logger = "0.11.6"
 cxx = "1.0.206"
 log = "0.4.26"
 smallvec = { version = "1.14.0", default-features = false, features = ["union"]}
 prost = "0.13.5"
 
+[dev-dependencies]
+env_logger = "0.11.6"
+
 [build-dependencies]
 cxx-build = "1.0.206"
 prost-build = { version = "0.13.5" }
-prost-types = "0.13.5"
-protoc-gen-prost = "0.4.0"
 
 # Optional build-deps used strictly when `--features download-ortools` is enabled:
 flate2 = { version = "1.2", default-features = false, features = ["rust_backend"], optional = true }

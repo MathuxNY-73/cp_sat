@@ -1,0 +1,7 @@
+ortools-cp-sat
+Copyright 2024-2027 Antoine Pouillaude
+
+This product includes software derived from cp_sat
+(https://github.com/KardinalAI/cp_sat), licensed under the Apache License,
+Version 2.0:
+Copyright 2021 KardinalAI / Guillaume Pinot and contributors.

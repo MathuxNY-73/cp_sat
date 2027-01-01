@@ -1,5 +1,5 @@
-use cp_sat::builder::CpModelBuilder;
-use cp_sat::proto::CpSolverStatus;
+use ortools_cp_sat::builder::CpModelBuilder;
+use ortools_cp_sat::proto::CpSolverStatus;
 
 #[test]
 fn not_infeasible() {

@@ -191,28 +191,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 
 [[package]]
-name = "cp_sat"
-version = "0.3.3"
-dependencies = [
- "bytes",
- "cxx",
- "cxx-build",
- "env_logger",
- "flate2",
- "log",
- "prost",
- "prost-build",
- "prost-types",
- "protoc-gen-prost",
- "rustls",
- "sha2",
- "smallvec",
- "tar",
- "tempfile",
- "ureq",
-]
-
-[[package]]
 name = "cpufeatures"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -642,6 +620,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
+name = "ortools-cp-sat"
+version = "0.1.0"
+dependencies = [
+ "cxx",
+ "cxx-build",
+ "env_logger",
+ "flate2",
+ "log",
+ "prost",
+ "prost-build",
+ "rustls",
+ "sha2",
+ "smallvec",
+ "tar",
+ "tempfile",
+ "ureq",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -741,19 +738,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "52c2c1bf36ddb1a1c396b3601a3cec27c2462e45f07c386894ec3ccf5332bd16"
 dependencies = [
  "prost",
-]
-
-[[package]]
-name = "protoc-gen-prost"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77eb17a7657a703f30cb9b7ba4d981e4037b8af2d819ab0077514b0bef537406"
-dependencies = [
- "once_cell",
- "prost",
- "prost-build",
- "prost-types",
- "regex",
 ]
 
 [[package]]

@@ -16,7 +16,7 @@ The crate targets Rust edition 2021 (MSRV `1.101.0`, pinned in `rust-toolchain.t
 
 **Non-Goals:**
 - Windows MSVC C++ compilation, linking, or runtime DLL staging (deferred; fails fast in `platform.rs`).
-- Replacing `protoc` with pure-Rust `protox` (deferred because `protox 0.10` targets `prost 0.14`, while `cp_sat` pins `prost 0.13.5`).
+- Replacing `protoc` with pure-Rust `protox` (deferred because `protox 0.10` targets `prost 0.14`, while `ortools-cp-sat` pins `prost 0.13.5`).
 
 ## Decisions
 
@@ -49,6 +49,13 @@ The crate targets Rust edition 2021 (MSRV `1.101.0`, pinned in `rust-toolchain.t
 ### 6. Strict `ORTOOLS_*_PROTO` pair validation and include deduplication
 - **Choice:** Fail fast if only one of `ORTOOLS_CP_MODEL_PROTO` or `ORTOOLS_SAT_PARAMETERS_PROTO` is set. Normalize empty `Path::parent()` (bare filenames like `"cp_model.proto"`) to `"."`, reject paths without a parent (e.g., `"/"`), and deduplicate both parent directories in order before passing them to `prost_build`.
 - **Rationale:** Prevents silent half-override drift (mixing one custom `.proto` with one workspace `.proto`) and fixes bare-filename include paths while supporting overrides whose two `.proto` files live in separate directories.
+
+### 7. Checked-in `.rs.inc` protobuf snapshot for `docs.rs`
+- **Choice:** Check in the deterministic `prost-build` output of workspace `src/cp_model.proto` and `src/sat_parameters.proto` at `src/docs_rs/operations_research.sat.rs.inc`. When `DOCS_RS` is truthy, `BAZEL_SKIP_CPP` is false, and neither `ORTOOLS_*_PROTO` override is set, `build_script/main.rs` copies the snapshot straight to `OUT_DIR/operations_research.sat.rs` and skips `prost-build`/`protoc` entirely.
+- **Rationale:** Removes any dependency on a system `protoc` inside `docs.rs` images with zero new crates added to `Cargo.lock`, `deny.toml`, or `cargo-bazel.lock.json`. Using the `.rs.inc` extension inside `src/docs_rs/` ensures `Cargo.toml`'s `"/src/**/*"` packages it automatically while `BUILD`'s `glob(["src/**/*.rs"])` and `cargo fmt` ignore it. CI (`rust-linux`) enforces parity via `diff -u` against freshly generated `operations_research.sat.rs`, and `lint-and-docs` / `verify` run with `PROTOC=/nonexistent/protoc` to prove `protoc` is never invoked.
+- **Alternatives considered:**
+  - Pure-Rust `protox` compiler: rejected because `protox 0.10` targets `prost 0.14` while this crate pins `prost 0.13.5`, adding build dependencies and Bazel lockfile churn.
+  - Requiring system `protoc` on `docs.rs`: rejected as brittle if the `docs.rs` image changes or drops `protoc`.
 
 ## Risks / Trade-offs
 

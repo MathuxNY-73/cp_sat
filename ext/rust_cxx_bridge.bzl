@@ -11,7 +11,7 @@ def rust_cxx_bridge(name, src, deps = [], copts = [], include_prefix = None, vis
         src: Rust source file containing #[cxx::bridge] (e.g. "src/ffi.rs").
         deps: C++ dependencies required to compile the generated bridge code.
         copts: C++ compiler flags (e.g. ["-std=c++20"]).
-        include_prefix: Optional virtual include prefix (e.g. "cp_sat").
+        include_prefix: Optional virtual include prefix (e.g. "ortools-cp-sat").
         visibility: Target visibility.
     """
     out_h = src + ".h"

@@ -124,13 +124,6 @@ jobs:
               print(f"CHANGELOG.md entry OK for [{version}]")
           PY
 
-      - name: Install protobuf-compiler
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends protobuf-compiler
-
       - name: Show Rust toolchain
         shell: bash
         run: |
@@ -142,7 +135,7 @@ jobs:
         id: ortools-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/cp_sat/ortools/v9.15-linux-x86_64
+          path: ~/.cache/ortools-cp-sat/ortools/v9.15-linux-x86_64
           key: ortools-sdk-linux-x86_64-v9.15.6755-${{ env.ORTOOLS_SHA256_SHORT }}
 
       - name: Download and verify Linux OR-Tools SDK
@@ -150,7 +143,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ORTOOLS_DIR="$HOME/.cache/cp_sat/ortools/v9.15-linux-x86_64"
+          ORTOOLS_DIR="$HOME/.cache/ortools-cp-sat/ortools/v9.15-linux-x86_64"
           ARCHIVE="$RUNNER_TEMP/$ORTOOLS_ARCHIVE"
           mkdir -p "$ORTOOLS_DIR"
           curl --fail --show-error --location --retry 3 --retry-delay 2 \
@@ -164,7 +157,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "ORTOOLS_PREFIX=$HOME/.cache/cp_sat/ortools/v9.15-linux-x86_64" >> "$GITHUB_ENV"
+          echo "ORTOOLS_PREFIX=$HOME/.cache/ortools-cp-sat/ortools/v9.15-linux-x86_64" >> "$GITHUB_ENV"
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -213,7 +206,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          env -u ORTOOLS_PREFIX DOCS_RS=1 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --no-default-features
+          env -u ORTOOLS_PREFIX DOCS_RS=1 PROTOC=/nonexistent/protoc RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --no-default-features
 
       - name: List packaged files
         shell: bash
@@ -248,7 +241,7 @@ jobs:
       - name: Cache macOS OR-Tools SDK
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/Library/Caches/cp_sat/ortools/v9.15-macos-aarch64-de0400a45939
+          path: ~/Library/Caches/ortools-cp-sat/ortools/v9.15-macos-aarch64-de0400a45939
           key: ortools-sdk-macos-arm64-v9.15-de0400a45939
 
       - name: Cache Rust build

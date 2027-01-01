@@ -7,12 +7,12 @@
 // C++ entry points bridged to Rust via `#[cxx::bridge]` in `src/ffi.rs`.
 //
 // `cxx` validates these declarations at C++ compile time against the signatures
-// generated in `cp_sat/src/ffi.rs.h`, and automatically wraps each function in a
+// generated in `ortools-cp-sat/src/ffi.rs.h`, and automatically wraps each function in a
 // `try / catch (const std::exception&)` boundary so C++ exceptions translate into
 // Rust `Result::Err(cxx::Exception)` values instead of unwinding across FFI.
 namespace cp_sat_ffi {
 
-// Forward-declared here because `cp_sat/src/ffi.rs.h` includes this header before
+// Forward-declared here because `ortools-cp-sat/src/ffi.rs.h` includes this header before
 // emitting the complete `ObserverContext` definition with its `on_solution` method.
 struct ObserverContext;
 

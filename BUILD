@@ -1,7 +1,7 @@
 load("@crate_index//:defs.bzl", "all_crate_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library")
 load("@rules_rust//cargo:defs.bzl", "cargo_build_script")
-load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_doc_test", "rust_library", "rust_test")
+load("@rules_rust//rust:defs.bzl", "rust_doc_test", "rust_library", "rust_test")
 load("//ext:rust_cxx_bridge.bzl", "rust_cxx_bridge")
 
 package(
@@ -27,27 +27,28 @@ cargo_build_script(
         "@ortools-lib//:protos/sat_parameters.proto",
     ],
     edition = "2021",
-    pkg_name = "cp_sat",
+    links = "ortools",
+    pkg_name = "ortools-cp-sat",
     deps = all_crate_deps(
         build = True,
     ),
 )
 
-# Exposes `#include "cp_sat/src/cp-sat-wrapper.h"` to both the generated cxx
+# Exposes `#include "ortools-cp-sat/src/cp-sat-wrapper.h"` to both the generated cxx
 # bridge and the handwritten C++ wrapper.
 cc_library(
     name = "cp_sat_wrapper_hdrs",
     hdrs = ["src/cp-sat-wrapper.h"],
-    include_prefix = "cp_sat",
+    include_prefix = "ortools-cp-sat",
     deps = ["@crate_index//:cxx_cc"],
 )
 
-# Generates and compiles `cp_sat/src/ffi.rs.h` and `src/ffi.rs.cc` from `#[cxx::bridge]`.
+# Generates and compiles `ortools-cp-sat/src/ffi.rs.h` and `src/ffi.rs.cc` from `#[cxx::bridge]`.
 rust_cxx_bridge(
     name = "ffi_bridge",
     src = "src/ffi.rs",
     copts = ["-std=c++20"],
-    include_prefix = "cp_sat",
+    include_prefix = "ortools-cp-sat",
     deps = [
         ":cp_sat_wrapper_hdrs",
         "@crate_index//:cxx_cc",
@@ -69,12 +70,9 @@ cc_library(
 )
 
 rust_library(
-    name = "cp_sat",
-    srcs = glob(
-        include = ["src/**/*.rs"],
-        exclude = ["src/main.rs"],
-    ),
-    crate_name = "cp_sat",
+    name = "ortools_cp_sat",
+    srcs = glob(["src/**/*.rs"]),
+    crate_name = "ortools_cp_sat",
     edition = "2021",
     link_deps = [
         ":cp_sat_wrapper_cc",
@@ -93,29 +91,14 @@ rust_library(
 # Backwards-compatible target alias for existing references.
 alias(
     name = "cp_sat_wrapper_lib",
-    actual = ":cp_sat",
+    actual = ":ortools_cp_sat",
     visibility = ["//visibility:public"],
-)
-
-rust_binary(
-    name = "cp_sat_wrapper",
-    srcs = ["src/main.rs"],
-    edition = "2021",
-    proc_macro_deps = all_crate_deps(
-        proc_macro = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = all_crate_deps(
-        normal = True,
-    ) + [
-        ":cp_sat",
-    ],
 )
 
 rust_test(
     name = "cp_sat_unit_test",
     size = "small",
-    crate = ":cp_sat",
+    crate = ":ortools_cp_sat",
 )
 
 # Note: rules_rust's rust_doc_test omits CcInfo dynamic_library flags (-l...) and
@@ -124,7 +107,7 @@ rust_test(
 rust_doc_test(
     name = "cp_sat_doc_test",
     size = "medium",
-    crate = ":cp_sat",
+    crate = ":ortools_cp_sat",
     rustdoc_flags = [
         "-Lnative=.",
         "-Lnative=${pwd}/external/+ortools+ortools-lib/lib",
@@ -150,12 +133,13 @@ rust_doc_test(
             normal = True,
             normal_dev = True,
         ) + [
-            ":cp_sat",
+            ":ortools_cp_sat",
         ],
     )
     for test_name in [
         "assumptions_and_enforcement",
         "bool_cst",
+        "builder_api",
         "ffi_safety",
         "sat_parameters",
         "tutorial_tests",

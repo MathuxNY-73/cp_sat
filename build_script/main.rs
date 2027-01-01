@@ -136,9 +136,31 @@ fn emit_rerun_directives(skip_cpp: bool) {
     }
 }
 
+const DOCS_RS_PROTO_SNAPSHOT: &str = "src/docs_rs/operations_research.sat.rs.inc";
+
 fn run() -> BuildResult<()> {
-    let skip_cpp = env_is_truthy("DOCS_RS") || env_is_truthy("BAZEL_SKIP_CPP");
+    let docs_rs = env_is_truthy("DOCS_RS");
+    let bazel_skip_cpp = env_is_truthy("BAZEL_SKIP_CPP");
+    let skip_cpp = docs_rs || bazel_skip_cpp;
     emit_rerun_directives(skip_cpp);
+
+    let has_proto_override = non_empty_env("ORTOOLS_CP_MODEL_PROTO").is_some()
+        || non_empty_env("ORTOOLS_SAT_PARAMETERS_PROTO").is_some();
+    if docs_rs && !bazel_skip_cpp && !has_proto_override {
+        println!("cargo::rerun-if-changed={DOCS_RS_PROTO_SNAPSHOT}");
+        let out_dir = std::env::var_os("OUT_DIR").ok_or_else(|| {
+            "OUT_DIR is not set; cannot copy docs.rs protobuf snapshot".to_string()
+        })?;
+        let dest = PathBuf::from(out_dir).join("operations_research.sat.rs");
+        std::fs::copy(DOCS_RS_PROTO_SNAPSHOT, &dest).map_err(|err| {
+            format!(
+                "Failed to copy docs.rs protobuf snapshot '{}' to '{}': {err}",
+                DOCS_RS_PROTO_SNAPSHOT,
+                dest.display()
+            )
+        })?;
+        return Ok(());
+    }
 
     let target = platform::TargetPlatform::from_cargo_env();
     if !skip_cpp {
