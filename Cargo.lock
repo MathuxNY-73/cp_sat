@@ -623,7 +623,6 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 name = "ortools-cp-sat"
 version = "0.1.0"
 dependencies = [
- "bytes",
  "cxx",
  "cxx-build",
  "env_logger",
@@ -631,8 +630,6 @@ dependencies = [
  "log",
  "prost",
  "prost-build",
- "prost-types",
- "protoc-gen-prost",
  "rustls",
  "sha2",
  "smallvec",
@@ -741,19 +738,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "52c2c1bf36ddb1a1c396b3601a3cec27c2462e45f07c386894ec3ccf5332bd16"
 dependencies = [
  "prost",
-]
-
-[[package]]
-name = "protoc-gen-prost"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77eb17a7657a703f30cb9b7ba4d981e4037b8af2d819ab0077514b0bef537406"
-dependencies = [
- "once_cell",
- "prost",
- "prost-build",
- "prost-types",
- "regex",
 ]
 
 [[package]]

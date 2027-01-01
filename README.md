@@ -38,7 +38,15 @@ The repository supports [Bazel](https://bazel.build) (pinned via `bazelisk` in `
 ```zsh
 bazelisk build //...
 bazelisk test //...
-bazelisk run //:cp_sat_wrapper
+```
+
+To run the Cargo examples (e.g., with `download-ortools` or `ORTOOLS_PREFIX`):
+
+```zsh
+cargo run --example interval_sample --features download-ortools
+cargo run --example nurse_scheduling --features download-ortools
+cargo run --example nurse_scheduling_with_requests --features download-ortools
+cargo run --example shift_scheduling --features download-ortools
 ```
 
 To switch the OR-Tools version under Bazel (`9.11`–`9.15`), adjust `ortools.configure(version = "9.15")` in `MODULE.bazel`.

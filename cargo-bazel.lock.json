@@ -1,5 +1,5 @@
 {
-  "checksum": "cb4310e00a8a6d7e79da3c8296f9fe388edf29de5bd50a53177a4ac0c63c6ca9",
+  "checksum": "976140d8e439658e1f97283a8bb30fea2c5cf38b4bca5367e33f12d1457cc52a",
   "crates": {
     "aho-corasick 1.1.5": {
       "common_attrs": {
@@ -195,10 +195,7 @@
       ]
     },
     "bytes 1.12.2": {
-      "common_attrs": {
-        "crate_features": ["default", "std"],
-        "edition": "2021"
-      },
+      "common_attrs": {"edition": "2021"},
       "license": "MIT",
       "repository": {
         "Http": {
@@ -1082,23 +1079,23 @@
       "build_script_attrs": {
         "deps": [
           {"id": "cxx-build 1.0.206", "target": "cxx_build"},
-          {"id": "prost-build 0.13.5", "target": "prost_build"},
-          {"id": "prost-types 0.13.5", "target": "prost_types"},
-          {"id": "protoc-gen-prost 0.4.0", "target": "protoc_gen_prost"}
+          {"id": "prost-build 0.13.5", "target": "prost_build"}
         ],
         "link_deps": [
           {"id": "cxx 1.0.206", "target": "cxx"}
-        ]
+        ],
+        "links": "ortools"
       },
       "common_attrs": {
         "crate_features": ["default"],
         "deps": [
-          {"id": "bytes 1.12.2", "target": "bytes"},
           {"id": "cxx 1.0.206", "target": "cxx"},
-          {"id": "env_logger 0.11.13", "target": "env_logger"},
           {"id": "log 0.4.35", "target": "log"},
           {"id": "prost 0.13.5", "target": "prost"},
           {"id": "smallvec 1.16.7", "target": "smallvec"}
+        ],
+        "deps_dev": [
+          {"id": "env_logger 0.11.13", "target": "env_logger"}
         ],
         "edition": "2021",
         "extra_deps": [":build_script_main"]
@@ -1109,9 +1106,6 @@
       "targets": [
         {
           "Library": {"crate_name": "ortools_cp_sat", "crate_root": "src/lib.rs"}
-        },
-        {
-          "Binary": {"crate_name": "ortools-cp-sat", "crate_root": "src/main.rs"}
         },
         {
           "BuildScript": {"crate_name": "build_script_main", "crate_root": "build_script/main.rs"}
@@ -1345,7 +1339,6 @@
     },
     "prost-types 0.13.5": {
       "common_attrs": {
-        "crate_features": ["default", "std"],
         "deps": [
           {"id": "prost 0.13.5", "target": "prost"}
         ],
@@ -1361,33 +1354,6 @@
       "targets": [
         {
           "Library": {"crate_name": "prost_types", "crate_root": "src/lib.rs"}
-        }
-      ]
-    },
-    "protoc-gen-prost 0.4.0": {
-      "common_attrs": {
-        "deps": [
-          {"id": "once_cell 1.21.4", "target": "once_cell"},
-          {"id": "prost 0.13.5", "target": "prost"},
-          {"id": "prost-build 0.13.5", "target": "prost_build"},
-          {"id": "prost-types 0.13.5", "target": "prost_types"},
-          {"id": "regex 1.13.2", "target": "regex"}
-        ],
-        "edition": "2021"
-      },
-      "license": "Apache-2.0",
-      "repository": {
-        "Http": {
-          "sha256": "77eb17a7657a703f30cb9b7ba4d981e4037b8af2d819ab0077514b0bef537406",
-          "url": "https://static.crates.io/crates/protoc-gen-prost/0.4.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {"crate_name": "protoc_gen_prost", "crate_root": "src/lib.rs"}
-        },
-        {
-          "Binary": {"crate_name": "protoc-gen-prost", "crate_root": "src/main.rs"}
         }
       ]
     },
@@ -2086,25 +2052,21 @@
     }
   },
   "direct_deps": [
-    "bytes 1.12.2",
     "cxx 1.0.206",
     "cxx-build 1.0.206",
-    "env_logger 0.11.13",
     "log 0.4.35",
     "prost 0.13.5",
     "prost-build 0.13.5",
-    "prost-types 0.13.5",
-    "protoc-gen-prost 0.4.0",
     "smallvec 1.16.7"
   ],
-  "direct_dev_deps": [],
+  "direct_dev_deps": ["env_logger 0.11.13"],
   "inputs": {
     "cargo_bazel_version": "0.18.0",
     "cargo_config": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-    "cargo_lock": "sha256:14574c4b4fd67c00d4cc50f2655feb069d3e4c4a8bd786091a35dfe2840ed904",
+    "cargo_lock": "sha256:a2ff6278cff7f389b5a2edd576e19973ad285d87027538abf48f07abbda3faa4",
     "direct_packages": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-    "manifests": "sha256:f36463c3162c0e36dda46097a71b261c2fdb8f940f618187f9b3a5777f6cfc18",
-    "resolution": "sha256:b62fd9af4fa18fa19017280a9f3e44319f3067818c2be3ebdd517281ea603d74",
+    "manifests": "sha256:635748fa2cff4743613d21cb1c6b223b4f948a890f03cc84d6336b42c8e77b83",
+    "resolution": "sha256:dab5f784bb125fa9cc9f31c533b15301de6427a1b7b8e4abb0c26120c3b9c98b",
     "resolver_version": "2",
     "rustc_cfgs": "sha256:956e1dcbff0ede81a69d0ef23db2edbfb34a6cba8cdc0413ba232f34bc1a64f3",
     "rustc_release": "1.100.1",

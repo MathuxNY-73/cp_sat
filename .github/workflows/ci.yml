@@ -202,13 +202,19 @@ jobs:
           set -euo pipefail
           cargo test --locked --release --all-targets
 
+      - name: Build examples
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked --examples
+
       - name: Lightweight ELF diagnostic
         shell: bash
         run: |
           set -euo pipefail
           ldd "$ORTOOLS_PREFIX/bin/protoc" || true
           readelf -d "$ORTOOLS_PREFIX/bin/protoc" "$ORTOOLS_PREFIX/lib/libortools.so" "$ORTOOLS_PREFIX/lib/libutf8_validity.so" 2>/dev/null | grep -E 'File:|NEEDED|RPATH|RUNPATH' || true
-          ldd target/debug/ortools-cp-sat || true
+          ldd target/debug/examples/interval_sample || true
 
       - name: Package crate
         shell: bash

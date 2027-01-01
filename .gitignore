@@ -9,4 +9,3 @@
 
 # Ignore Bazel files
 bazel-*
-*.bazel.lock

@@ -1,7 +1,7 @@
 load("@crate_index//:defs.bzl", "all_crate_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library")
 load("@rules_rust//cargo:defs.bzl", "cargo_build_script")
-load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_doc_test", "rust_library", "rust_test")
+load("@rules_rust//rust:defs.bzl", "rust_doc_test", "rust_library", "rust_test")
 load("//ext:rust_cxx_bridge.bzl", "rust_cxx_bridge")
 
 package(
@@ -27,6 +27,7 @@ cargo_build_script(
         "@ortools-lib//:protos/sat_parameters.proto",
     ],
     edition = "2021",
+    links = "ortools",
     pkg_name = "ortools-cp-sat",
     deps = all_crate_deps(
         build = True,
@@ -70,10 +71,7 @@ cc_library(
 
 rust_library(
     name = "ortools_cp_sat",
-    srcs = glob(
-        include = ["src/**/*.rs"],
-        exclude = ["src/main.rs"],
-    ),
+    srcs = glob(["src/**/*.rs"]),
     crate_name = "ortools_cp_sat",
     edition = "2021",
     link_deps = [
@@ -95,21 +93,6 @@ alias(
     name = "cp_sat_wrapper_lib",
     actual = ":ortools_cp_sat",
     visibility = ["//visibility:public"],
-)
-
-rust_binary(
-    name = "cp_sat_wrapper",
-    srcs = ["src/main.rs"],
-    edition = "2021",
-    proc_macro_deps = all_crate_deps(
-        proc_macro = True,
-    ),
-    visibility = ["//visibility:public"],
-    deps = all_crate_deps(
-        normal = True,
-    ) + [
-        ":ortools_cp_sat",
-    ],
 )
 
 rust_test(
