@@ -463,7 +463,7 @@
           "ENV:CARGO_BAZEL_GENERATOR_URL \\0",
           "ENV:CARGO_BAZEL_ISOLATED \\0",
           "ENV:CARGO_BAZEL_LOCKFILE_MODE \\0",
-          "ENV:CARGO_BAZEL_REPIN 1",
+          "ENV:CARGO_BAZEL_REPIN \\0",
           "ENV:CARGO_BAZEL_REPIN_ONLY \\0",
           "ENV:CARGO_BAZEL_TIMEOUT \\0",
           "ENV:REPIN \\0",
@@ -487,8 +487,8 @@
           "FILE:@@//Cargo.toml f58761b15e98dad9a05b7bfc08eb8d4fb6119a730eddacdfc617ca27c0795afb",
           "REPO_MAPPING:rules_rust+,rules_rust_versions rules_rust++rust+rules_rust_versions",
           "FILE:@@rules_rust++rust+rules_rust_versions//versions.json 61e1a09d2653943000cf443371e7f783e1d2247ed7f9d5fab9f356cce9a5da8b",
-          "REPO_MAPPING:rules_rust+,rust_macos_aarch64__stable__cargo rules_rust++rust+rust_macos_aarch64__stable__cargo",
           "FILE:@@//cargo-bazel.lock.json 18f8a2222e308d9482cd58215f32d4531b731f0878fa76d70398f63234e1d21e",
+          "REPO_MAPPING:rules_rust+,rust_macos_aarch64__stable__cargo rules_rust++rust+rust_macos_aarch64__stable__cargo",
           "FILE:@@//cxxbridge-bazel.lock.json b03fa0a0231c307103992311749656c28c7f6a129c96c2f57c32724121e68f9d"
         ],
         "generatedRepoSpecs": {

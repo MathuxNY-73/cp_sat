@@ -124,13 +124,6 @@ jobs:
               print(f"CHANGELOG.md entry OK for [{version}]")
           PY
 
-      - name: Install protobuf-compiler
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends protobuf-compiler
-
       - name: Show Rust toolchain
         shell: bash
         run: |
@@ -213,7 +206,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          env -u ORTOOLS_PREFIX DOCS_RS=1 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --no-default-features
+          env -u ORTOOLS_PREFIX DOCS_RS=1 PROTOC=/nonexistent/protoc RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --no-default-features
 
       - name: List packaged files
         shell: bash

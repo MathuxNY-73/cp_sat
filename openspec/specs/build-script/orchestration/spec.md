@@ -30,14 +30,21 @@ The build script SHALL trim leading and trailing whitespace on every user-config
 
 ### Requirement: Skip-C++ Build Mode
 
-When either `DOCS_RS` or `BAZEL_SKIP_CPP` evaluates to `true`, the build script MUST bypass the target C++ platform support guard, OR-Tools SDK resolution, C++ compilation, and linker directive emission, executing only `.proto` schema compilation. This mode supports offline `docs.rs` documentation builds and hermetic Bazel `//:proto_build_script` builds.
+When `DOCS_RS` or `BAZEL_SKIP_CPP` is truthy, the build script MUST bypass the target C++ guard, SDK resolution, C++ compilation, and linker directives. Under `DOCS_RS` alone with no `ORTOOLS_*_PROTO` overrides, it MUST copy `src/docs_rs/operations_research.sat.rs.inc` to `OUT_DIR/operations_research.sat.rs` without invoking `protoc`; otherwise it MUST compile `.proto` schemas via `prost-build`.
 
-#### Scenario: Offline docs.rs build skips C++ work
+#### Scenario: Offline docs.rs build skips C++ work and protoc
 
-- **GIVEN** `DOCS_RS=1` and no `ORTOOLS_PREFIX` or `ORTOOLS_*_PROTO` overrides
+- **GIVEN** `DOCS_RS=1`, `BAZEL_SKIP_CPP` is unset or false, and no `ORTOOLS_PREFIX` or `ORTOOLS_*_PROTO` overrides are set
 - **WHEN** the build script runs
-- **THEN** it skips target C++ validation, SDK resolution, C++ compilation, and linker directives
-- **AND** it compiles the workspace `src/cp_model.proto` and `src/sat_parameters.proto` definitions
+- **THEN** it skips target C++ validation, SDK resolution, C++ compilation, linker directives, and `protoc` invocation
+- **AND** it copies `src/docs_rs/operations_research.sat.rs.inc` to `OUT_DIR/operations_research.sat.rs`
+
+#### Scenario: docs.rs build with explicit proto override still compiles protos
+
+- **GIVEN** `DOCS_RS=1` and one or both `ORTOOLS_CP_MODEL_PROTO` / `ORTOOLS_SAT_PARAMETERS_PROTO` variables are set
+- **WHEN** the build script runs
+- **THEN** it bypasses the snapshot shortcut and proceeds to protobuf path resolution and compilation
+- **AND** partial overrides still fail fast
 
 #### Scenario: Hermetic Bazel proto build
 
@@ -179,6 +186,12 @@ The build script MUST emit only modern `cargo::` directives, register `rerun-if-
 - **WHEN** the build script emits rerun directives
 - **THEN** it emits `cargo::rerun-if-env-changed` for `HOME`, `LOCALAPPDATA`, `ORTOOLS_ARCHIVE_SHA256`, `ORTOOLS_ARCHIVE_STRIP_PREFIX`, `ORTOOLS_ARCHIVE_URL`, `ORTOOLS_CACHE_DIR`, `ORTOOLS_VERSION`, and `XDG_CACHE_HOME`
 - **AND** it does not emit `cargo::rerun-if-env-changed` for proxy variables such as `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, or `NO_PROXY`
+
+#### Scenario: docs.rs snapshot is watched
+
+- **GIVEN** `DOCS_RS=1`, `BAZEL_SKIP_CPP` is unset or false, and neither `ORTOOLS_*_PROTO` variable is set
+- **WHEN** the build script takes the snapshot shortcut
+- **THEN** it emits `cargo::rerun-if-changed=src/docs_rs/operations_research.sat.rs.inc`
 
 #### Scenario: Explicit and workspace protos are watched
 

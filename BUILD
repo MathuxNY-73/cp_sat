@@ -139,6 +139,7 @@ rust_doc_test(
     for test_name in [
         "assumptions_and_enforcement",
         "bool_cst",
+        "builder_api",
         "ffi_safety",
         "sat_parameters",
         "tutorial_tests",

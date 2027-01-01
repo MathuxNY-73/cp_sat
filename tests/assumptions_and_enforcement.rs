@@ -222,7 +222,7 @@ fn optional_fixed_size_interval_accepts_negated_presence() {
     let mut model = CpModelBuilder::default();
     let start = model.new_int_var([(0, 10)]);
     let p = model.new_bool_var();
-    let iv = model.new_optional_fixed_size_interval(start, 4, !p);
+    let iv = model.new_optional_fixed_size_interval_var(start, 4, !p);
 
     assert_eq!(
         model.proto().constraints[usize::from(iv)].enforcement_literal,
@@ -232,7 +232,7 @@ fn optional_fixed_size_interval_accepts_negated_presence() {
 }
 
 #[test]
-fn new_optional_interval_respects_presence_in_no_overlap() {
+fn new_optional_interval_var_respects_presence_in_no_overlap() {
     // Positive presence: overlapping pinned [0, 5] intervals are infeasible when
     // present, and feasible when absent.
     for (present, expected_status) in [
@@ -249,7 +249,7 @@ fn new_optional_interval_respects_presence_in_no_overlap() {
         let d2 = model.new_int_var([(5, 5)]);
         let e2 = model.new_int_var([(5, 5)]);
         let p = model.new_bool_var();
-        let iv2 = model.new_optional_interval(s2, d2, e2, p);
+        let iv2 = model.new_optional_interval_var(s2, d2, e2, p);
         assert_eq!(
             model.proto().constraints[usize::from(iv2)].enforcement_literal,
             vec![p.index()]
@@ -275,7 +275,7 @@ fn new_optional_interval_respects_presence_in_no_overlap() {
         let d2 = model.new_int_var([(5, 5)]);
         let e2 = model.new_int_var([(5, 5)]);
         let p = model.new_bool_var();
-        let iv2 = model.new_optional_interval(s2, d2, e2, !p);
+        let iv2 = model.new_optional_interval_var(s2, d2, e2, !p);
         assert_eq!(
             model.proto().constraints[usize::from(iv2)].enforcement_literal,
             vec![(!p).index()]
