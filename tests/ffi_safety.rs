@@ -1,9 +1,9 @@
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use cp_sat::builder::CpModelBuilder;
-use cp_sat::ffi;
-use cp_sat::proto::{
+use ortools_cp_sat::builder::CpModelBuilder;
+use ortools_cp_sat::ffi;
+use ortools_cp_sat::proto::{
     constraint_proto::Constraint as CstEnum, ConstraintProto, CpModelProto, CpSolverResponse,
     CpSolverStatus, IntegerVariableProto, IntervalConstraintProto, LinearExpressionProto,
     NoOverlapConstraintProto, SatParameters,

@@ -1,8 +1,8 @@
-# Google CP-SAT solver Rust bindings [![](https://img.shields.io/crates/v/cp_sat.svg)](https://crates.io/crates/cp_sat) [![](https://docs.rs/cp_sat/badge.svg)](https://docs.rs/cp_sat)
+# Google CP-SAT solver Rust bindings [![](https://img.shields.io/crates/v/ortools-cp-sat.svg)](https://crates.io/crates/ortools-cp-sat) [![](https://docs.rs/ortools-cp-sat/badge.svg)](https://docs.rs/ortools-cp-sat)
 
 Rust bindings to the Google OR-Tools CP-SAT constraint programming solver.
 
-Building `cp_sat` requires a C++20 compiler and Google OR-Tools (`9.11`–`9.15`, defaulting to `9.15`).
+Building `ortools-cp-sat` requires a C++20 compiler and Google OR-Tools (`9.11`–`9.15`, defaulting to `9.15`).
 
 ## Building with Cargo
 
@@ -17,7 +17,7 @@ cargo test --features download-ortools
 
 Optional environment variables when `download-ortools` is enabled:
 - `ORTOOLS_VERSION`: Select a cataloged release (`9.11`, `9.12`, `9.13`, `9.14`, or `9.15`; defaults to `9.15`).
-- `ORTOOLS_CACHE_DIR`: Override the cache directory (defaults to `~/Library/Caches/cp_sat/ortools` on macOS).
+- `ORTOOLS_CACHE_DIR`: Override the cache directory (defaults to `~/Library/Caches/ortools-cp-sat/ortools` on macOS).
 - `ORTOOLS_ARCHIVE_URL` & `ORTOOLS_ARCHIVE_SHA256` (plus optional `ORTOOLS_ARCHIVE_STRIP_PREFIX`): Override the prebuilt archive URL and expected SHA-256 digest.
 
 ### Option 2: Pre-installed OR-Tools (`ORTOOLS_PREFIX`)

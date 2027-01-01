@@ -1,5 +1,5 @@
-#include "cp_sat/src/cp-sat-wrapper.h"
-#include "cp_sat/src/ffi.rs.h"
+#include "ortools-cp-sat/src/cp-sat-wrapper.h"
+#include "ortools-cp-sat/src/ffi.rs.h"
 
 #include <atomic>
 #include <cstddef>

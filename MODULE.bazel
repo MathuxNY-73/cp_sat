@@ -1,6 +1,6 @@
 module(
-    name = "cp_sat",
-    version = "0.3.3",
+    name = "ortools-cp-sat",
+    version = "0.1.0",
 )
 
 # `apple_support` must precede `rules_cc` so its Xcode C++ toolchain is

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Governs build-script lifecycle orchestration for `cp_sat`, including environment variable parsing, skip-C++ mode for `docs.rs` and Bazel, target C++ platform gating, OR-Tools SDK resolution precedence, protobuf schema and compiler selection, incremental rebuild tracking, and structured Cargo error reporting.
+Governs build-script lifecycle orchestration for `ortools-cp-sat`, including environment variable parsing, skip-C++ mode for `docs.rs` and Bazel, target C++ platform gating, OR-Tools SDK resolution precedence, protobuf schema and compiler selection, incremental rebuild tracking, and structured Cargo error reporting.
 
 ## Requirements
 

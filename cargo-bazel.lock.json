@@ -1,5 +1,5 @@
 {
-  "checksum": "ba91702d7dbdb6c45959adb1de1640c55f527c9ce7ed8f4e5443f981e48c58ce",
+  "checksum": "cb4310e00a8a6d7e79da3c8296f9fe388edf29de5bd50a53177a4ac0c63c6ca9",
   "crates": {
     "aho-corasick 1.1.5": {
       "common_attrs": {
@@ -341,46 +341,6 @@
       "targets": [
         {
           "Library": {"crate_name": "colorchoice", "crate_root": "src/lib.rs"}
-        }
-      ]
-    },
-    "cp_sat 0.3.3": {
-      "build_script_attrs": {
-        "deps": [
-          {"id": "cxx-build 1.0.206", "target": "cxx_build"},
-          {"id": "prost-build 0.13.5", "target": "prost_build"},
-          {"id": "prost-types 0.13.5", "target": "prost_types"},
-          {"id": "protoc-gen-prost 0.4.0", "target": "protoc_gen_prost"}
-        ],
-        "link_deps": [
-          {"id": "cxx 1.0.206", "target": "cxx"}
-        ]
-      },
-      "common_attrs": {
-        "crate_features": ["default"],
-        "deps": [
-          {"id": "bytes 1.12.2", "target": "bytes"},
-          {"id": "cxx 1.0.206", "target": "cxx"},
-          {"id": "env_logger 0.11.13", "target": "env_logger"},
-          {"id": "log 0.4.35", "target": "log"},
-          {"id": "prost 0.13.5", "target": "prost"},
-          {"id": "smallvec 1.16.7", "target": "smallvec"}
-        ],
-        "edition": "2021",
-        "extra_deps": [":build_script_main"]
-      },
-      "license": "Apache-2.0",
-      "package_url": "https://github.com/KardinalAI/cp_sat",
-      "repository": null,
-      "targets": [
-        {
-          "Library": {"crate_name": "cp_sat", "crate_root": "src/lib.rs"}
-        },
-        {
-          "Binary": {"crate_name": "cp_sat", "crate_root": "src/main.rs"}
-        },
-        {
-          "BuildScript": {"crate_name": "build_script_main", "crate_root": "build_script/main.rs"}
         }
       ]
     },
@@ -1115,6 +1075,46 @@
       "targets": [
         {
           "Library": {"crate_name": "once_cell_polyfill", "crate_root": "src/lib.rs"}
+        }
+      ]
+    },
+    "ortools-cp-sat 0.1.0": {
+      "build_script_attrs": {
+        "deps": [
+          {"id": "cxx-build 1.0.206", "target": "cxx_build"},
+          {"id": "prost-build 0.13.5", "target": "prost_build"},
+          {"id": "prost-types 0.13.5", "target": "prost_types"},
+          {"id": "protoc-gen-prost 0.4.0", "target": "protoc_gen_prost"}
+        ],
+        "link_deps": [
+          {"id": "cxx 1.0.206", "target": "cxx"}
+        ]
+      },
+      "common_attrs": {
+        "crate_features": ["default"],
+        "deps": [
+          {"id": "bytes 1.12.2", "target": "bytes"},
+          {"id": "cxx 1.0.206", "target": "cxx"},
+          {"id": "env_logger 0.11.13", "target": "env_logger"},
+          {"id": "log 0.4.35", "target": "log"},
+          {"id": "prost 0.13.5", "target": "prost"},
+          {"id": "smallvec 1.16.7", "target": "smallvec"}
+        ],
+        "edition": "2021",
+        "extra_deps": [":build_script_main"]
+      },
+      "license": "Apache-2.0",
+      "package_url": "https://github.com/MathuxNY-73/cp_sat",
+      "repository": null,
+      "targets": [
+        {
+          "Library": {"crate_name": "ortools_cp_sat", "crate_root": "src/lib.rs"}
+        },
+        {
+          "Binary": {"crate_name": "ortools-cp-sat", "crate_root": "src/main.rs"}
+        },
+        {
+          "BuildScript": {"crate_name": "build_script_main", "crate_root": "build_script/main.rs"}
         }
       ]
     },
@@ -2101,14 +2101,14 @@
   "inputs": {
     "cargo_bazel_version": "0.18.0",
     "cargo_config": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-    "cargo_lock": "sha256:103135361b64413cce03b444333cd2b751b729caf6b371792956bb13afc252ec",
+    "cargo_lock": "sha256:14574c4b4fd67c00d4cc50f2655feb069d3e4c4a8bd786091a35dfe2840ed904",
     "direct_packages": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-    "manifests": "sha256:c17f521258338260f3089263403a32a134fe93d8bcfd028329c7134e6b547479",
-    "resolution": "sha256:a9b0bad493f799181218a66a81658604f1964decec0c0ada1002cace6ebecf32",
+    "manifests": "sha256:f36463c3162c0e36dda46097a71b261c2fdb8f940f618187f9b3a5777f6cfc18",
+    "resolution": "sha256:b62fd9af4fa18fa19017280a9f3e44319f3067818c2be3ebdd517281ea603d74",
     "resolver_version": "2",
     "rustc_cfgs": "sha256:956e1dcbff0ede81a69d0ef23db2edbfb34a6cba8cdc0413ba232f34bc1a64f3",
     "rustc_release": "1.100.1",
     "supported_platform_triples": "sha256:048da302d3a7d2a6340881ed5b0a446b1e9074fc6ce66f8df427e7463262a047"
   },
-  "workspace_members": {"cp_sat 0.3.3": ""}
+  "workspace_members": {"ortools-cp-sat 0.1.0": ""}
 }

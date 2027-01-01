@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
-use cp_sat::builder::{print_solver_stats, BoolVar, CpModelBuilder, IntVar, LinearExpr};
-use cp_sat::proto::{CpSolverStatus, SatParameters};
+use ortools_cp_sat::builder::{print_solver_stats, BoolVar, CpModelBuilder, IntVar, LinearExpr};
+use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
 
 use env_logger::Env;
 
@@ -115,7 +115,7 @@ fn nurse_scheduling() {
         cp_model.add_le(
             min_shifts_per_nurse,
             LinearExpr::from_iter(shifts_worked.clone()),
-        ); //map(|v| cp_sat::builder::LinearExpr::from(*v)).sum());
+        ); //map(|v| ortools_cp_sat::builder::LinearExpr::from(*v)).sum());
         cp_model.add_le(LinearExpr::from_iter(shifts_worked), max_shifts_per_nurse);
     }
 
@@ -261,7 +261,7 @@ fn nurse_scheduling_with_requests() {
         cp_model.add_le(
             min_shifts_per_nurse,
             LinearExpr::from_iter(shifts_worked.clone()),
-        ); //map(|v| cp_sat::builder::LinearExpr::from(*v)).sum());
+        ); //map(|v| ortools_cp_sat::builder::LinearExpr::from(*v)).sum());
         cp_model.add_le(LinearExpr::from_iter(shifts_worked), max_shifts_per_nurse);
     }
 
@@ -308,10 +308,10 @@ fn nurse_scheduling_with_requests() {
 }
 
 fn negate_bounded_span(
-    works: impl IntoIterator<Item = cp_sat::builder::BoolVar>,
+    works: impl IntoIterator<Item = ortools_cp_sat::builder::BoolVar>,
     start: usize,
     length: usize,
-) -> Vec<cp_sat::builder::BoolVar> {
+) -> Vec<ortools_cp_sat::builder::BoolVar> {
     works
         .into_iter()
         .enumerate()
@@ -327,7 +327,7 @@ fn negate_bounded_span(
 
 #[allow(clippy::too_many_arguments)]
 fn add_soft_sequence_constraint(
-    model: &mut cp_sat::builder::CpModelBuilder,
+    model: &mut ortools_cp_sat::builder::CpModelBuilder,
     works: &[BoolVar],
     hard_min: i64,
     soft_min: i64,

@@ -11,8 +11,8 @@ use smallvec::SmallVec;
 /// # Example
 ///
 /// ```
-/// # use cp_sat::builder::CpModelBuilder;
-/// # use cp_sat::proto::CpSolverStatus;
+/// # use ortools_cp_sat::builder::CpModelBuilder;
+/// # use ortools_cp_sat::proto::CpSolverStatus;
 /// let mut model = CpModelBuilder::default();
 /// let x = model.new_bool_var();
 /// let y = model.new_bool_var();
@@ -52,7 +52,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// model.proto_mut().name = "custom_model".into();
     /// assert_eq!(model.proto().name, "custom_model");
@@ -77,8 +77,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, IntVar};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, IntVar};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.add_and([!x]);
@@ -97,8 +97,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var_with_name("x");
     /// assert_eq!("x", model.var_name(x));
@@ -121,8 +121,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, IntVar};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, IntVar};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 2), (4, 8)]);
     /// let response = model.solve();
@@ -140,8 +140,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var_with_name([(0, 10)], "x");
     /// assert_eq!("x", model.var_name(x));
@@ -241,7 +241,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var_with_name("x");
     /// assert_eq!("x", model.var_name(x));
@@ -265,7 +265,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.set_var_name(x, "x");
@@ -288,7 +288,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// let constraint = model.add_or([x]);
@@ -311,7 +311,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// let constraint = model.add_or([x]);
@@ -328,8 +328,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// let y = model.new_bool_var();
@@ -349,8 +349,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// let y = model.new_bool_var();
@@ -371,8 +371,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let vars: Vec<_> = (0..10).map(|_| model.new_bool_var()).collect();
     /// model.add_at_most_one(vars.iter().copied());
@@ -396,8 +396,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let vars: Vec<_> = (0..10).map(|_| model.new_bool_var()).collect();
     /// model.add_exactly_one(vars.iter().copied());
@@ -421,8 +421,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let vars: Vec<_> = (0..10).map(|_| model.new_bool_var()).collect();
     /// model.add_xor(vars.iter().copied());
@@ -447,8 +447,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 2)]);
     /// let y = model.new_int_var([(0, 2)]);
@@ -481,8 +481,8 @@ impl CpModelBuilder {
     /// # Exemple
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 100)]);
     /// let y = model.new_int_var([(0, 100)]);
@@ -526,8 +526,8 @@ impl CpModelBuilder {
     /// # Exemple
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 50)]);
     /// let y = model.new_int_var([(53, 100)]);
@@ -551,8 +551,8 @@ impl CpModelBuilder {
     /// # Exemple
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 50)]);
     /// let y = model.new_int_var([(50, 100)]);
@@ -576,8 +576,8 @@ impl CpModelBuilder {
     /// # Exemple
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(50, 100)]);
     /// let y = model.new_int_var([(0, 50)]);
@@ -601,8 +601,8 @@ impl CpModelBuilder {
     /// # Exemple
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 51)]);
     /// let y = model.new_int_var([(50, 100)]);
@@ -626,8 +626,8 @@ impl CpModelBuilder {
     /// # Exemple
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(50, 100)]);
     /// let y = model.new_int_var([(0, 51)]);
@@ -651,8 +651,8 @@ impl CpModelBuilder {
     /// # Exemple
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.add_ne(x, 1);
@@ -675,8 +675,8 @@ impl CpModelBuilder {
     /// # Exemple
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 10)]);
     /// let y = model.new_int_var([(5, 15)]);
@@ -705,8 +705,8 @@ impl CpModelBuilder {
     /// # Exemple
     ///
     /// ```
-    /// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 10)]);
     /// let y = model.new_int_var([(5, 15)]);
@@ -769,8 +769,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 20)]);
     /// let a = model.new_bool_var();
@@ -823,8 +823,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 100)]);
     /// let y = model.new_bool_var();
@@ -853,8 +853,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 100)]);
     /// let y = model.new_bool_var();
@@ -887,8 +887,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
+    /// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.add_assumption(x);
@@ -914,8 +914,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
+    /// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 10)]);
     /// let y = model.new_int_var([(0, 10)]);
@@ -947,8 +947,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.add_assumptions([x, !x]);
@@ -966,8 +966,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 100)]);
     /// model.minimize(x);
@@ -993,8 +993,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 100)]);
     /// model.maximize(x);
@@ -1026,7 +1026,7 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let model = CpModelBuilder::default();
     /// let stats = model.stats();
     /// assert!(!stats.is_empty());
@@ -1046,8 +1046,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, -1)]);
     /// model.maximize(x);
@@ -1062,8 +1062,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::CpSolverStatus;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::CpSolverStatus;
     /// let model = CpModelBuilder::default();
     /// let response = model.solve();
     /// assert_eq!(response.status(), CpSolverStatus::Optimal);
@@ -1079,8 +1079,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
     /// let model = CpModelBuilder::default();
     /// let mut params = SatParameters::default();
     /// params.max_deterministic_time = Some(1.);
@@ -1098,8 +1098,8 @@ impl CpModelBuilder {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
     /// let model = CpModelBuilder::default();
     /// let mut params = SatParameters {
     ///     max_deterministic_time: Some(1.),
@@ -1182,8 +1182,8 @@ pub fn print_solver_stats(response: &proto::CpSolverResponse, has_objective: boo
 /// # Example
 ///
 /// ```
-/// # use cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
-/// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+/// # use ortools_cp_sat::builder::{sufficient_assumptions, CpModelBuilder};
+/// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
 /// let mut model = CpModelBuilder::default();
 /// let a = model.new_bool_var();
 /// model.add_and([!a]);
@@ -1220,7 +1220,7 @@ impl IntervalVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let start = model.new_int_var([(0, 10)]);
     /// let interval = model.new_fixed_size_interval_var(start, 5);
@@ -1265,7 +1265,7 @@ impl BoolVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let b = model.new_bool_var();
     /// assert!(b.index() >= 0);
@@ -1282,7 +1282,7 @@ impl BoolVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let b = model.new_bool_var();
     /// assert!(!b.is_negated());
@@ -1307,8 +1307,8 @@ impl BoolVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_bool_var();
     /// model.add_or([x]);
@@ -1367,7 +1367,7 @@ impl IntVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 10)]);
     /// assert!(x.index() >= 0);
@@ -1391,8 +1391,8 @@ impl IntVar {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
-    /// # use cp_sat::proto::{CpSolverStatus, SatParameters};
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::proto::{CpSolverStatus, SatParameters};
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 42)]);
     /// model.maximize(x);
@@ -1425,7 +1425,7 @@ impl Constraint {
     /// # Example
     ///
     /// ```
-    /// # use cp_sat::builder::CpModelBuilder;
+    /// # use ortools_cp_sat::builder::CpModelBuilder;
     /// let mut model = CpModelBuilder::default();
     /// let x = model.new_int_var([(0, 10)]);
     /// let c = model.add_ge(x, 5);
@@ -1458,7 +1458,7 @@ impl From<Constraint> for usize {
 /// [CpModelBuilder::maximize].
 ///
 /// ```
-/// # use cp_sat::builder::{CpModelBuilder, LinearExpr};
+/// # use ortools_cp_sat::builder::{CpModelBuilder, LinearExpr};
 /// let mut model = CpModelBuilder::default();
 /// let x1 = model.new_int_var([(0, 100)]);
 /// let x2 = model.new_int_var([(0, 100)]);

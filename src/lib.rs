@@ -1,9 +1,9 @@
-//! The `cp_sat` crate provides an interface to [Google CP
+//! The `ortools-cp-sat` crate provides an interface to [Google CP
 //! SAT](https://developers.google.com/optimization/cp/cp_solver).
 //!
 //! # OR-Tools installation
 //!
-//! For `cp_sat` to work, you need to have a working OR-Tools
+//! For `ortools-cp-sat` to work, you need to have a working OR-Tools
 //! installation. By default, this crate will use the default C++
 //! compiler, and add `/opt/ortools` in the search path. If you want
 //! to provide your OR-Tools installation directory, you can define
@@ -19,8 +19,8 @@
 //!
 //! ```
 //! # #![allow(clippy::needless_doctest_main)]
-//! use cp_sat::builder::CpModelBuilder;
-//! use cp_sat::proto::CpSolverStatus;
+//! use ortools_cp_sat::builder::CpModelBuilder;
+//! use ortools_cp_sat::proto::CpSolverStatus;
 //!
 //! fn main() {
 //!     let mut model = CpModelBuilder::default();
@@ -34,7 +34,7 @@
 //!     let response = model.solve();
 //!     println!(
 //!         "{}",
-//!         cp_sat::ffi::cp_solver_response_stats(&response, false)
+//!         ortools_cp_sat::ffi::cp_solver_response_stats(&response, false)
 //!     );
 //!
 //!     if response.status() == CpSolverStatus::Optimal {

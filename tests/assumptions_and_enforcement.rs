@@ -1,8 +1,8 @@
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use cp_sat::builder::{sufficient_assumptions, BoolVar, CpModelBuilder, IntVar};
-use cp_sat::proto::{
+use ortools_cp_sat::builder::{sufficient_assumptions, BoolVar, CpModelBuilder, IntVar};
+use ortools_cp_sat::proto::{
     constraint_proto::Constraint as CstEnum, ConstraintProto, CpSolverResponse, CpSolverStatus,
     LinearConstraintProto, SatParameters,
 };

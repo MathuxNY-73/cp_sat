@@ -4,7 +4,7 @@ use std::any::Any;
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::Mutex;
 
-// `cxx` generates both the Rust `extern "C"` shims and the `cp_sat/src/ffi.rs.h`
+// `cxx` generates both the Rust `extern "C"` shims and the `ortools-cp-sat/src/ffi.rs.h`
 // C++ header included by `src/cp-sat-wrapper.cc`, guaranteeing at compile time
 // that Rust and C++ function signatures and data layouts cannot drift out of sync.
 //
@@ -32,7 +32,7 @@ mod bridge {
     }
 
     unsafe extern "C++" {
-        include!("cp_sat/src/cp-sat-wrapper.h");
+        include!("ortools-cp-sat/src/cp-sat-wrapper.h");
 
         fn cp_sat_solve(model_buf: &[u8]) -> Result<Vec<u8>>;
         fn cp_sat_solve_with_parameters(model_buf: &[u8], params_buf: &[u8]) -> Result<Vec<u8>>;
@@ -251,9 +251,9 @@ pub fn validate_cp_model(model: &proto::CpModelProto) -> String {
 /// # Example
 ///
 /// ```
-/// # use cp_sat::builder::CpModelBuilder;
-/// # use cp_sat::proto::CpSolverStatus;
-/// # use cp_sat::ffi::solution_is_feasible;
+/// # use ortools_cp_sat::builder::CpModelBuilder;
+/// # use ortools_cp_sat::proto::CpSolverStatus;
+/// # use ortools_cp_sat::ffi::solution_is_feasible;
 /// let mut model = CpModelBuilder::default();
 /// let x = model.new_bool_var();
 /// let y = model.new_bool_var();

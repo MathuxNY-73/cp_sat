@@ -16,7 +16,7 @@ The crate targets Rust edition 2021 (MSRV `1.101.0`, pinned in `rust-toolchain.t
 
 **Non-Goals:**
 - Windows MSVC C++ compilation, linking, or runtime DLL staging (deferred; fails fast in `platform.rs`).
-- Replacing `protoc` with pure-Rust `protox` (deferred because `protox 0.10` targets `prost 0.14`, while `cp_sat` pins `prost 0.13.5`).
+- Replacing `protoc` with pure-Rust `protox` (deferred because `protox 0.10` targets `prost 0.14`, while `ortools-cp-sat` pins `prost 0.13.5`).
 
 ## Decisions
 

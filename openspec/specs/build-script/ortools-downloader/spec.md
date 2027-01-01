@@ -114,7 +114,7 @@ The downloader SHALL choose the cache root as: (1) `ORTOOLS_CACHE_DIR` (hard err
 - **GIVEN** `ORTOOLS_CACHE_DIR` is unset and the host default cache directory is writable
 - **WHEN** building for a target OS different from the build host OS
 - **THEN** the cache root uses the build host OS default directory rather than `CARGO_CFG_TARGET_OS`
-- **AND** the host default path is `$HOME/Library/Caches/cp_sat/ortools` on macOS, `%LOCALAPPDATA%\cp_sat\ortools` on Windows, or `$XDG_CACHE_HOME/cp_sat/ortools` (else `$HOME/.cache/cp_sat/ortools`) on other Unix
+- **AND** the host default path is `$HOME/Library/Caches/ortools-cp-sat/ortools` on macOS, `%LOCALAPPDATA%\ortools-cp-sat\ortools` on Windows, or `$XDG_CACHE_HOME/ortools-cp-sat/ortools` (else `$HOME/.cache/ortools-cp-sat/ortools`) on other Unix
 
 #### Scenario: Missing host cache env vars or unwritable host cache falls back to OUT_DIR
 
